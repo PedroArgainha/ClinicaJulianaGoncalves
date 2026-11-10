@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+/*
+ * Paleta: bege, dourado e preto.
+ * Para mudar as cores do site inteiro, basta alterar estes valores.
+ * O dourado (#b08d57) só tem contraste suficiente com texto preto; para texto dourado sobre bege usar gold-deep.
+ */
+@theme {
+  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-script: 'Allura', cursive;
+
+  --color-background: #f5efe6;
+  --color-card: #fbf8f3;
+  --color-foreground: #161412;
+  --color-muted-foreground: #5f574d;
+  --color-border: #d9cdb8;
+  --color-input: #8c7c62;
+  --color-primary: #161412;
+  --color-primary-foreground: #f5efe6;
+  --color-gold: #b08d57;
+  --color-gold-deep: #7d5e2f;
+  --color-destructive: #8f2430;
+  --color-ok: #2d6a4f;
+
+  /* Cantos quase retos em todo o site (rounded-full continua a ser um círculo, mas não é usado em botões). */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-deep);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

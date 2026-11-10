@@ -1,0 +1,20 @@
+# SITE_ADDRESS = domínio da clínica (ex.: casalume.pt). Com um domínio, o Caddy obtém e renova o HTTPS sozinho.
+{$SITE_ADDRESS:localhost} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+}

@@ -1,0 +1,77 @@
+package com.clinica.booking.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.JoinTable;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/** Um serviço com habilitações N:N. O campo staff histórico não define a pessoa que realiza a reserva. */
+@Entity
+@Table(name = "treatments")
+public class Treatment {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    private String description;
+
+    @Column(name = "duration_minutes", nullable = false)
+    private int durationMinutes;
+
+    @Column(name = "price_cents", nullable = false)
+    private int priceCents;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "staff_id", nullable = false)
+    private Staff staff;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "treatment_qualified_staff",
+      joinColumns = @JoinColumn(name = "treatment_id"),
+      inverseJoinColumns = @JoinColumn(name = "staff_id"))
+    private Set<Staff> qualifiedStaff = new LinkedHashSet<>();
+
+    public Set<Staff> getQualifiedStaff() { return qualifiedStaff; }
+    public void setQualifiedStaff(Set<Staff> staff) { this.qualifiedStaff = staff; }
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    @Column(name = "image_url")
+    private String imageUrl;
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    public int getDurationMinutes() { return durationMinutes; }
+    public void setDurationMinutes(int durationMinutes) { this.durationMinutes = durationMinutes; }
+    public int getPriceCents() { return priceCents; }
+    public void setPriceCents(int priceCents) { this.priceCents = priceCents; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+    public Staff getStaff() { return staff; }
+    public void setStaff(Staff staff) { this.staff = staff; }
+    public Category getCategory() { return category; }
+    public void setCategory(Category category) { this.category = category; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+}

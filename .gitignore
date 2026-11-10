@@ -1,0 +1,24 @@
+# Node.js
+node_modules/
+dist/
+.next/
+
+# Java / Maven
+target/
+*.class
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
