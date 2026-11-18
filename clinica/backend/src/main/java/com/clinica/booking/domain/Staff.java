@@ -33,6 +33,9 @@ public class Staff {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     private String bio;
 
     public Long getId() { return id; }
@@ -46,6 +49,8 @@ public class Staff {
     public void setRole(Role role) { this.role = role; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public int getTokenVersion() { return tokenVersion; }
+    public void revokeTokens() { tokenVersion++; }
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
 }

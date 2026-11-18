@@ -30,6 +30,7 @@ public class TokenService {
                 .expiresAt(now.plus(LIFETIME))
                 .subject(String.valueOf(staff.getId()))
                 .claim("roles", List.of(staff.getRole().name()))
+                .claim("version", staff.getTokenVersion())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

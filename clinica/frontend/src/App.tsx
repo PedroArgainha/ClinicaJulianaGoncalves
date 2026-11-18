@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
@@ -11,7 +11,10 @@ import Campaigns from '@/pages/Campaigns';
 import Space from '@/pages/Space';
 import Contacts from '@/pages/Contacts';
 import CampaignsAdmin from '@/pages/CampaignsAdmin';
-import { OwnerOnly, Overview, Agenda, Reservations, Hours, ServicesAdmin, FeaturePending } from '@/pages/AdminPages';
+import ServicesSofiaAdmin from '@/components/backoffice/ServicesSofiaAdmin';
+import { OwnerOnly, Overview, Agenda, Reservations } from '@/pages/AdminPages';
+import StaffAdmin from '@/pages/StaffAdmin';
+import ClinicHours from '@/pages/ClinicHours';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
 
@@ -62,13 +65,11 @@ export default function App() {
             <Route index element={<Overview/>}/>
             <Route path="agenda" element={<Agenda/>}/>
             <Route path="reservas" element={<Reservations/>}/>
-            <Route path="horarios" element={<Hours/>}/>
-            <Route path="servicos" element={<OwnerOnly><ServicesAdmin/></OwnerOnly>}/>
-            <Route path="equipa" element={<OwnerOnly><ServicesAdmin/></OwnerOnly>}/>
-            <Route path="packs" element={<OwnerOnly><FeaturePending title="Packs" text="Configuração de packs compostos por vários tratamentos e validação da disponibilidade de cada componente."/></OwnerOnly>}/>
+            <Route path="horarios" element={<OwnerOnly><ClinicHours /></OwnerOnly>}/>
+            <Route path="servicos" element={<OwnerOnly><ServicesSofiaAdmin/></OwnerOnly>}/>
+            <Route path="equipa" element={<OwnerOnly><StaffAdmin/></OwnerOnly>}/>
+            <Route path="packs" element={<OwnerOnly><Navigate to="/painel/servicos" replace/></OwnerOnly>}/>
             <Route path="campanhas" element={<OwnerOnly><CampaignsAdmin/></OwnerOnly>}/>
-            <Route path="notificacoes" element={<OwnerOnly><FeaturePending title="Notificações" text="Preferências e histórico de avisos; as notificações push dependem da implementação PWA."/></OwnerOnly>}/>
-            <Route path="definicoes" element={<OwnerOnly><FeaturePending title="Definições" text="Dados gerais da clínica e preferências de funcionamento."/></OwnerOnly>}/>
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

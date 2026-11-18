@@ -88,3 +88,33 @@ cerca de €4–6 por mês** (confirmar o valor final com IVA na compra).
 - Ligação de cancelamento/alteração no email para a cliente.
 - Lembrete por email na véspera.
 - Caução por serviço (Stripe com MB WAY): não implementada, ver a análise feita na conversa.
+
+### Campanhas e ofertas
+
+A aba Campanhas gere o banner e até três serviços ordenados. Só a proprietária pode
+criar, editar ou ativar campanhas. As datas são inclusivas e interpretadas em
+Europe/Lisbon; duas campanhas ativas não podem partilhar datas, mesmo quando são
+publicadas em simultâneo. A Home e a página pública de campanhas usam os mesmos dados.
+
+Packs são serviços normais: não existe um modelo separado nem cópias dos serviços
+nas campanhas. Desativar uma campanha não altera serviços nem reservas. Ofertas de
+serviços indisponíveis são retiradas da apresentação pública.
+
+O upload partilhado entre serviços e campanhas aceita PNG, JPG e GIF até 8 MB.
+As imagens são guardadas no PostgreSQL e ficam incluídas no backup existente.
+A migration V8 conserva os conteúdos dos banners anteriores como rascunhos, para
+configurar as ofertas antes de voltar a publicá-los.
+
+Cada oferta referencia um serviço existente e define o seu desconto percentual.
+O preço do catálogo mantém-se; o backend calcula o valor promocional em cêntimos,
+com arredondamento monetário, e valida novamente a oferta ao confirmar a reserva.
+Tanto a criação da reserva como a data do tratamento devem estar dentro do período
+inclusivo da campanha (Europe/Lisbon). Um preço alterado exige nova confirmação.
+
+A migration V9 acrescenta os descontos e o histórico de preço acordado por reserva.
+Ofertas anteriores sem desconto ficam conservadas em campanhas inativas, para revisão.
+Reservas anteriores mantêm preços históricos desconhecidos (NULL), sem os inventar
+com base no catálogo atual. As novas reservas preservam preço habitual, desconto,
+preço acordado e contexto da campanha, mesmo após alterações ou eliminação desta.
+Estes valores representam o acordo da reserva; não foi implementado processamento
+de pagamentos. A pré-visualização reutiliza a apresentação pública da campanha.

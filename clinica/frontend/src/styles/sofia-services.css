@@ -1,0 +1,473 @@
+/* ==============================
+   BACKOFFICE STYLES
+   ============================== */
+
+/* Hide header/footer when on backoffice */
+body.backoffice > header,
+body.backoffice > footer,
+body.backoffice > div > header,
+body.backoffice > div > footer {
+  display: none !important;
+}
+
+body.backoffice > main,
+body.backoffice > div > main {
+  padding: 0;
+  margin: 0;
+}
+
+/* Mobile Blocker */
+.backoffice-mobile-blocker {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: linear-gradient(135deg, #F5EFE6 0%, #fff 100%);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 2rem;
+}
+
+.backoffice-mobile-blocker .blocker-icon {
+  color: #93714B;
+  opacity: 0.6;
+}
+
+.backoffice-mobile-blocker h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #93714B;
+}
+
+.backoffice-mobile-blocker p {
+  font-size: 0.875rem;
+  color: #93714B;
+  opacity: 0.7;
+  max-width: 320px;
+}
+
+@media (max-width: 1023px) {
+  .backoffice-mobile-blocker {
+    display: flex;
+  }
+
+  .backoffice-wrapper {
+    display: none !important;
+  }
+}
+
+/* Backoffice Wrapper */
+.backoffice-wrapper {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ==============================
+   SIDEBAR
+   ============================== */
+
+.backoffice-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background-color: #F5EFE6;
+  border-right: 1px solid rgba(147, 113, 75, 0.1);
+  padding: 2rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.backoffice-sidebar-title {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: #93714B;
+  opacity: 0.5;
+  text-transform: uppercase;
+  padding: 0 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.backoffice-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #93714B;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  border-left: 3px solid transparent;
+  letter-spacing: 0.03em;
+}
+
+.backoffice-sidebar-link:hover {
+  background-color: rgba(147, 113, 75, 0.06);
+  border-left-color: rgba(147, 113, 75, 0.3);
+}
+
+.backoffice-sidebar-link.active {
+  background-color: rgba(147, 113, 75, 0.08);
+  border-left-color: #93714B;
+  font-weight: 500;
+}
+
+.backoffice-sidebar-link svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.backoffice-sidebar-link.active svg {
+  opacity: 1;
+}
+
+/* ==============================
+   MAIN CONTENT
+   ============================== */
+
+.backoffice-content {
+  flex: 1;
+  padding: 2rem 2.5rem;
+  background-color: #ffffff;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.backoffice-content-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 1.5rem;
+}
+
+/* Top Bar (Search + Buttons) */
+.backoffice-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.backoffice-search {
+  position: relative;
+  max-width: 360px;
+  flex: 1;
+}
+
+.backoffice-search input {
+  width: 100%;
+  padding: 0.6rem 0.85rem 0.6rem 2.5rem;
+  border: 1px solid rgba(147, 113, 75, 0.15);
+  font-size: 0.82rem;
+  color: #333;
+  background-color: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+}
+
+.backoffice-search input::placeholder {
+  color: #aaa;
+}
+
+.backoffice-search input:focus {
+  border-color: #93714B;
+  box-shadow: 0 0 0 3px rgba(147, 113, 75, 0.08);
+}
+
+.backoffice-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #93714B;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.backoffice-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.backoffice-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(147, 113, 75, 0.2);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #93714B;
+  background-color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.02em;
+}
+
+.backoffice-btn:hover {
+  background-color: rgba(147, 113, 75, 0.05);
+  border-color: #93714B;
+}
+
+.backoffice-btn.active {
+  background-color: rgba(147, 113, 75, 0.1);
+  border-color: #93714B;
+}
+
+.backoffice-menu-wrap {
+  position: relative;
+}
+
+.backoffice-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  width: 290px;
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid rgba(147, 113, 75, 0.16);
+  background-color: #fff;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+  padding: 0.8rem;
+  z-index: 30;
+}
+
+.backoffice-menu-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #93714B;
+  margin-bottom: 0.7rem;
+}
+
+.backoffice-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.backoffice-option-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  color: #333;
+  cursor: pointer;
+}
+
+.backoffice-option-item input {
+  accent-color: #93714B;
+}
+
+.backoffice-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.backoffice-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.backoffice-filter-label {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #93714B;
+}
+
+.backoffice-filter-input {
+  width: 100%;
+  border: 1px solid rgba(147, 113, 75, 0.18);
+  font-size: 0.78rem;
+  color: #333;
+  background-color: #fff;
+  padding: 0.45rem 0.55rem;
+  outline: none;
+}
+
+.backoffice-filter-input:focus {
+  border-color: #93714B;
+  box-shadow: 0 0 0 3px rgba(147, 113, 75, 0.1);
+}
+
+.backoffice-filter-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.backoffice-filter-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(147, 113, 75, 0.1);
+}
+
+.backoffice-filter-clear,
+.backoffice-filter-close {
+  border: 1px solid rgba(147, 113, 75, 0.22);
+  background-color: #fff;
+  color: #93714B;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.42rem 0.6rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.backoffice-filter-clear:hover,
+.backoffice-filter-close:hover {
+  border-color: #93714B;
+  background-color: rgba(147, 113, 75, 0.06);
+}
+
+/* ==============================
+   TABLE
+   ============================== */
+
+.backoffice-table-wrapper {
+  background: #fff;
+  border: 1px solid rgba(147, 113, 75, 0.08);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.backoffice-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.backoffice-table thead {
+  background-color: #F5EFE6;
+}
+
+.backoffice-table th {
+  padding: 0.85rem 1rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #93714B;
+  text-align: left;
+  border-bottom: 1px solid rgba(147, 113, 75, 0.1);
+  white-space: nowrap;
+}
+
+.backoffice-table td {
+  padding: 0.75rem 1rem;
+  font-size: 0.82rem;
+  color: #444;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.backoffice-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.backoffice-table tbody tr:hover {
+  background-color: rgba(147, 113, 75, 0.02);
+}
+
+.backoffice-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Actions Column */
+.backoffice-table th.actions-col,
+.backoffice-table td.actions-col {
+  text-align: center;
+  width: 100px;
+}
+
+.backoffice-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.backoffice-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #888;
+}
+
+.backoffice-action-btn:hover {
+  background-color: rgba(147, 113, 75, 0.08);
+  color: #93714B;
+}
+
+.backoffice-action-btn.delete:hover {
+  background-color: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+}
+
+/* Status Badges */
+.backoffice-badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.backoffice-badge.active,
+.backoffice-badge.completed,
+.backoffice-badge.delivered,
+.backoffice-badge.paid {
+  background-color: rgba(34, 197, 94, 0.1);
+  color: #16a34a;
+}
+
+.backoffice-badge.pending {
+  background-color: rgba(234, 179, 8, 0.1);
+  color: #ca8a04;
+}
+
+.backoffice-badge.cancelled {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.backoffice-badge.confirmed,
+.backoffice-badge.shipped {
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #2563eb;
+}
+
+.backoffice-badge.inactive {
+  background-color: rgba(107, 114, 128, 0.1);
+  color: #6b7280;
+}
+
+/* Empty State */
+.backoffice-empty {
+  padding: 3rem;
+  text-align: center;
+  color: #aaa;
+  font-size: 0.85rem;
+}
+
+/* Integração na área administrativa da clínica */
+.clinica-services-sofia .backoffice-content { padding: 0; background: #fff; overflow: visible; }
+.clinica-services-sofia .backoffice-content-title { font-family: Poppins, sans-serif; }

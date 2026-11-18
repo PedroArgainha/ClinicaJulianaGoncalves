@@ -12,6 +12,7 @@ import com.clinica.booking.web.ApiException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class BookingService {
     private final SlotService slots;
     private final AppProperties props;
     private final ApplicationEventPublisher events;
+    private final BookingPricingService pricing;
 
     public BookingService(
             TreatmentRepository treatments,
@@ -33,17 +35,26 @@ public class BookingService {
             BookingRepository bookings,
             SlotService slots,
             AppProperties props,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, BookingPricingService pricing) {
         this.treatments = treatments;
         this.staff = staff;
         this.bookings = bookings;
         this.slots = slots;
         this.props = props;
         this.events = events;
+        this.pricing = pricing;
     }
 
     @Transactional
     public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone, boolean reminderRequested) {
+        return book(treatmentId, startsAt, customerName, customerEmail, customerPhone, reminderRequested, null, null);
+    }
+
+    @Transactional
+    public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone,
+            boolean reminderRequested, Long campaignOfferId, Integer expectedPriceCents) {
+        // Ler habilitações e estado das contas apenas depois de obter o lock comum.
+        staff.lockAllForBooking();
         Treatment treatment = treatments
                 .findWithStaffById(treatmentId)
                 .filter(t -> t.isActive() && t.getQualifiedStaff().stream().anyMatch(Staff::isActive))
@@ -53,10 +64,12 @@ public class BookingService {
         String phone = customerPhone == null ? "" : customerPhone.trim();
         if(email.isBlank() && phone.isBlank())throw new ApiException(HttpStatus.BAD_REQUEST,"Indique email ou telemóvel.");
         if(!phone.isBlank() && !phone.matches("[+0-9 ()-]{7,40}"))throw new ApiException(HttpStatus.BAD_REQUEST,"Número de telefone inválido.");
-        // Todas as reservas fazem o mesmo lock de linhas, impedindo a última vaga duplicada.
-        staff.lockAllForBooking();
 
         LocalDate date = startsAt.atZone(props.zone()).toLocalDate();
+        var quote=pricing.quote(treatment,campaignOfferId,date);
+        if(expectedPriceCents!=null && expectedPriceCents!=quote.priceCents()) {
+            throw new ApiException(HttpStatus.CONFLICT,"O preço foi atualizado. Confirme o novo valor antes de reservar.");
+        }
         boolean available = slots.freeSlots(treatment, date).stream()
                 .anyMatch(s -> s.startsAt().equals(startsAt));
         if (!available) {
@@ -72,9 +85,65 @@ public class BookingService {
         booking.setCustomerEmail(email.isBlank()?null:email);
         booking.setCustomerPhone(phone.isBlank()?null:phone);
         booking.setReminderRequested(reminderRequested);
+        quote.recordOn(booking);
         booking = bookings.save(booking);
 
         events.publishEvent(new BookingEvents.Confirmed(info(booking)));
+        return booking;
+    }
+
+    /** Edita uma reserva existente mantendo o mesmo ID e validando conflitos. */
+    @Transactional
+    public Booking edit(Long bookingId, Long treatmentId, Instant startsAt, String customerName,
+            String customerEmail, String customerPhone) {
+        if (startsAt == null || treatmentId == null || customerName == null || customerName.isBlank()
+                || customerName.trim().length() > 120) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Indique serviço, data e nome válidos.");
+        }
+        String email = customerEmail == null ? "" : customerEmail.trim();
+        String phone = customerPhone == null ? "" : customerPhone.trim();
+        if (email.isBlank() && phone.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Indique email ou telemóvel.");
+        }
+        if (!email.isBlank() && (email.length() > 200 || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email inválido.");
+        }
+        if (!phone.isBlank() && !phone.matches("[+0-9 ()-]{7,40}")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Número de telefone inválido.");
+        }
+        // O mesmo lock utilizado pela criação de reservas impede edições concorrentes.
+        staff.lockAllForBooking();
+        Booking booking = bookings.findWithRefsById(bookingId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Marcação não encontrada."));
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Não é possível editar uma reserva cancelada.");
+        }
+        Treatment treatment = treatments.findWithStaffById(treatmentId)
+                .filter(t -> t.isActive() && t.getQualifiedStaff().stream().anyMatch(Staff::isActive))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço indisponível."));
+        boolean changedTreatment=!Objects.equals(booking.getTreatment().getId(),treatmentId);
+        if(!changedTreatment && booking.getCampaignOfferId()!=null) {
+            LocalDate newDate=startsAt.atZone(props.zone()).toLocalDate();
+            if(newDate.isBefore(booking.getPromotionStartsOn()) || newDate.isAfter(booking.getPromotionEndsOn()))
+                throw new ApiException(HttpStatus.CONFLICT,"Esta reserva promocional só pode ser marcada dentro do período acordado da campanha.");
+        }
+        boolean changedSchedule = !Objects.equals(booking.getStartsAt(), startsAt)
+                || !Objects.equals(booking.getTreatment().getId(), treatmentId);
+        if (changedSchedule) {
+            LocalDate date = startsAt.atZone(props.zone()).toLocalDate();
+            boolean available = slots.freeSlots(treatment, date, bookingId).stream()
+                    .anyMatch(s -> s.startsAt().equals(startsAt));
+            if (!available) {
+                throw new ApiException(HttpStatus.CONFLICT, "O horário selecionado não está disponível.");
+            }
+        }
+        if(changedTreatment) pricing.quote(treatment,null,null).recordOn(booking);
+        booking.setTreatment(treatment);
+        booking.setStartsAt(startsAt);
+        booking.setEndsAt(startsAt.plus(Duration.ofMinutes(treatment.getDurationMinutes())));
+        booking.setCustomerName(customerName.trim());
+        booking.setCustomerEmail(email.isBlank() ? null : email);
+        booking.setCustomerPhone(phone.isBlank() ? null : phone);
         return booking;
     }
 

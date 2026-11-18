@@ -39,7 +39,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('font-serif text-2xl italic leading-tight', className)} {...props} />;
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('font-serif text-2xl italic leading-tight', className)} {...props} />;
 }
 
 function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {

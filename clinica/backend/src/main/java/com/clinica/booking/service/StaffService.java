@@ -36,6 +36,7 @@ public class StaffService {
         Staff s = new Staff();
         s.setName(name.trim());
         s.setEmail(email.trim());
+        validatePasswordLength(password);
         s.setPasswordHash(encoder.encode(password));
         s.setRole(role);
         s = staff.save(s);
@@ -47,6 +48,45 @@ public class StaffService {
         }
         availability.saveAll(defaults);
         return s;
+    }
+
+    /** Só contas STAFF podem ser geridas nesta área; a proprietária fica protegida. */
+    @Transactional
+    public Staff updateCollaborator(Long id, String name, String email, String password, Boolean active) {
+        staff.lockAllForBooking();
+        Staff member = staff.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Colaboradora não encontrada."));
+        if (member.getRole() != Role.STAFF) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "A conta da proprietária não pode ser alterada nesta área.");
+        }
+        boolean revoke = active != null && !active && member.isActive();
+        if (name != null) {
+            if (name.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "Indique o nome.");
+            member.setName(name.trim());
+        }
+        if (email != null) {
+            if (email.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "Indique um email válido.");
+            var existing = staff.findByEmailIgnoreCase(email.trim());
+            if (existing.isPresent() && !existing.get().getId().equals(id)) {
+                throw new ApiException(HttpStatus.CONFLICT, "Já existe uma conta com este email.");
+            }
+            revoke |= !email.trim().equalsIgnoreCase(member.getEmail());
+            member.setEmail(email.trim());
+        }
+        if (password != null) {
+            validatePasswordLength(password);
+            member.setPasswordHash(encoder.encode(password));
+            revoke = true;
+        }
+        if (active != null) member.setActive(active);
+        if (revoke) member.revokeTokens();
+        return member;
+    }
+
+    private static void validatePasswordLength(String password) {
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A palavra-passe é demasiado longa.");
+        }
     }
 
     @Transactional

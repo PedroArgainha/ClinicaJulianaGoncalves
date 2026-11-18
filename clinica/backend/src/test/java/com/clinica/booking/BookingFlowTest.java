@@ -59,14 +59,22 @@ class BookingFlowTest {
 
         String req = "{\"treatmentId\":%d,\"startsAt\":\"%s\",\"customerName\":\"Ana Silva\",\"customerEmail\":\"ana@exemplo.pt\"}"
                 .formatted(id, startsAt);
-        mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req))
-                .andExpect(status().isCreated());
+        long createdId = body(mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req))
+                .andExpect(status().isCreated())).get("id").asLong();
 
         // o mesmo horário já não está disponível
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req))
                 .andExpect(status().isConflict());
         JsonNode after = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString())));
-        assertEquals(slots.size() - 1, after.size());
+        // A duração pode bloquear várias horas de início (a grelha tem passos de 15 min).
+        java.time.Instant bookedStart = java.time.Instant.parse(startsAt);
+        java.time.Instant bookedEnd = bookedStart.plusSeconds(shiatsu.get("durationMinutes").asLong() * 60);
+        assertTrue(after.size() < slots.size());
+        for (JsonNode slot : after) {
+            java.time.Instant start = java.time.Instant.parse(slot.get("startsAt").asText());
+            java.time.Instant end = start.plusSeconds(shiatsu.get("durationMinutes").asLong() * 60);
+            assertFalse(start.isBefore(bookedEnd) && end.isAfter(bookedStart));
+        }
         for (JsonNode s : after) assertFalse(s.get("startsAt").asText().equals(startsAt));
 
         // email inválido é rejeitado
@@ -79,11 +87,12 @@ class BookingFlowTest {
         String dona = login("dona@teste.local", "palavra-passe-teste");
         JsonNode inesBookings = body(mvc.perform(get("/api/staff/me/bookings").header("Authorization", "Bearer " + ines))
                 .andExpect(status().isOk()));
-        assertEquals(1, inesBookings.size());
+        assertTrue(java.util.stream.StreamSupport.stream(inesBookings.spliterator(), false)
+                .anyMatch(b -> b.get("id").asLong() == createdId));
         JsonNode ownerBookings = body(mvc.perform(get("/api/staff/me/bookings").header("Authorization", "Bearer " + dona))
                 .andExpect(status().isOk()));
-        assertEquals(1, ownerBookings.size());
-        long bookingId = inesBookings.get(0).get("id").asLong();
+        assertEquals(inesBookings, ownerBookings);
+        long bookingId = createdId;
         mvc.perform(post("/api/staff/me/bookings/%d/cancel".formatted(bookingId)).header("Authorization", "Bearer " + dona))
                 .andExpect(status().isOk());
         JsonNode freed = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString())));

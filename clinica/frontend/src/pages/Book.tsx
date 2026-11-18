@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Notice } from '@/components/ui/field';
-import { ApiError, createBooking, getDays, getSlots, type BookingConfirmation, type Day, type Slot } from '@/lib/api';
+import { ApiError, createBooking, getBookingQuote, getDays, getSlots, type BookingConfirmation, type BookingQuote, type Day, type Slot } from '@/lib/api';
 import { useCatalog } from '@/lib/catalog';
 import { dayShort, minutes, parseDay, priceLabel, timeOf, todayISO, whenLong } from '@/lib/format';
+import { campaignMoney, discountLabel } from '@/lib/promotion';
 import { cn } from '@/lib/utils';
 
 function StepTitle({ n, idle, children }: { n: number; idle?: boolean; children: React.ReactNode }) {
@@ -65,6 +66,11 @@ export default function Book() {
 
   const serviceId = Number(params.get('servico')) || null;
   const date = params.get('data');
+  const campaignOfferId = Number(params.get('oferta')) || null;
+  const [quote, setQuote] = useState<BookingQuote|null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState('');
+  const [quoteRevision, setQuoteRevision] = useState(0);
   const service = services.find((s) => s.id === serviceId) ?? null;
 
   const loadDays = useCallback(async (id: number) => {
@@ -99,6 +105,16 @@ export default function Book() {
     else setSlots(null);
   }, [serviceId, date, loadSlots]);
 
+  useEffect(() => {
+    let active=true;setQuote(null);setQuoteError('');
+    if(!serviceId) {setQuoteLoading(false);return;}
+    setQuoteLoading(true);
+    getBookingQuote(serviceId,campaignOfferId,date).then(value=>{if(active)setQuote(value);})
+      .catch(cause=>{if(active)setQuoteError((cause as Error).message);})
+      .finally(()=>{if(active)setQuoteLoading(false);});
+    return()=>{active=false;};
+  },[serviceId,campaignOfferId,date,quoteRevision]);
+
   function pickService(id: number) {
     setSubmitError('');
     setChanging(false);
@@ -107,12 +123,12 @@ export default function Book() {
 
   function pickDay(d: string) {
     setSubmitError('');
-    setParams({ servico: String(serviceId), data: d }, { replace: true });
+    setParams({ servico: String(serviceId), data: d, ...(campaignOfferId?{oferta:String(campaignOfferId)}:{}) }, { replace: true });
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!serviceId || !slot) return;
+    if (!serviceId || !slot || !quote || quoteError || quoteLoading) return;
     setSubmitError('');
     setSending(true);
     try {
@@ -124,6 +140,8 @@ export default function Book() {
           customerEmail: email,
           customerPhone: phone,
           reminderRequested: reminder,
+          ...(campaignOfferId?{campaignOfferId}:{}),
+          expectedPriceCents: quote.priceCents,
         }),
       );
     } catch (err) {
@@ -131,6 +149,7 @@ export default function Book() {
       if (err instanceof ApiError && err.status === 409) {
         // alguém foi mais rápido: atualizar o que está livre
         setSlot(null);
+        setQuoteRevision(value=>value+1);
         void loadDays(serviceId);
         if (date) void loadSlots(serviceId, date);
       }
@@ -146,6 +165,7 @@ export default function Book() {
         <div className="mb-6 border-l-4 border-gold bg-card px-6 py-5">
           <p className="font-serif text-2xl italic">{done.treatmentName}</p>
           <p className="mt-2 font-semibold">{whenLong(done.startsAt)}</p>
+          {done.priceCents!=null&&<p className="mt-3 text-sm">Valor acordado: <strong>{done.campaignTitle?campaignMoney(done.priceCents):priceLabel(done.priceCents)}</strong>{done.campaignTitle&&<span className="block mt-1">{done.campaignTitle} · −{discountLabel(done.discountPercentage??0)}%</span>}</p>}
         </div>
         <p className="mb-6">
           {done.customerEmail
@@ -160,6 +180,9 @@ export default function Book() {
   }
 
   const error = loadError || catalogError;
+  const visibleDays = days?.filter(day => !campaignOfferId || !quote || (
+    (!quote.promotionStartsOn || day.date>=quote.promotionStartsOn) && (!quote.promotionEndsOn || day.date<=quote.promotionEndsOn)
+  ));
   // Serviços agrupados pela categoria, pela ordem das categorias; os sem categoria ficam no fim.
   const groups = [
     ...categories.map((c) => ({ key: String(c.id), title: c.name, items: services.filter((s) => s.categoryId === c.id) })),
@@ -179,6 +202,8 @@ export default function Book() {
       </div>
 
       {error && <Notice>{error}</Notice>}
+      {quoteError&&<Notice>{quoteError}{campaignOfferId&&<button type="button" className="mt-2 block underline" onClick={()=>setParams({servico:String(serviceId)},{replace:true})}>Reservar ao preço habitual</button>}</Notice>}
+      {campaignOfferId&&quote&&<p className="mb-6 border border-[#E6D9CA] bg-[#F5EFE6] p-4 text-sm text-[#795A37]">{quote.campaignTitle} · desconto de {discountLabel(quote.discountPercentage)}%. O tratamento tem de ocorrer entre {quote.promotionStartsOn?.split('-').reverse().join('/')} e {quote.promotionEndsOn?.split('-').reverse().join('/')}.</p>}
 
       <div className="grid gap-12">
         <section aria-labelledby="passo-servico">
@@ -191,7 +216,7 @@ export default function Book() {
               <div>
                 <p className="font-medium">{service.name}</p>
                 <p className="text-sm text-primary-foreground/80">
-                  {minutes(service.durationMinutes)} · {priceLabel(service.priceCents)}
+                  {minutes(service.durationMinutes)} · {campaignOfferId&&quote?<><del>{campaignMoney(quote.originalPriceCents)}</del> <strong>{campaignMoney(quote.priceCents)}</strong></>:priceLabel(quote?.priceCents??service.priceCents)}
                 </p>
               </div>
               <Button
@@ -247,12 +272,12 @@ export default function Book() {
           </StepTitle>
           {!serviceId && <p className="text-muted-foreground">Escolha primeiro o serviço.</p>}
           {serviceId && !days && !error && <p>A ver a agenda…</p>}
-          {days && days.every((d) => d.free === 0) && (
-            <p>Não há vagas nas próximas três semanas. Ligue-nos para combinarmos outra data.</p>
+          {visibleDays && visibleDays.every((d) => d.free === 0) && (
+            <p>{campaignOfferId?'Não há vagas disponíveis no período desta campanha.':'Não há vagas nas próximas três semanas. Ligue-nos para combinarmos outra data.'}</p>
           )}
-          {days && (
+          {visibleDays && !quoteError && (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(4.6rem,1fr))] gap-2">
-              {days.map((d) => (
+              {visibleDays.map((d) => (
                 <DayCell key={d.date} day={d} selected={d.date === date} onSelect={pickDay} />
               ))}
             </div>
@@ -319,8 +344,10 @@ export default function Book() {
               </Field>
               <label className="mb-5 flex items-center gap-3 text-sm"><input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)}/> Gostaria de receber um lembrete (quando o serviço estiver disponível).</label>
               {phone.trim() && !email.trim() && <p className="mb-4 text-sm text-muted-foreground">O envio automático de SMS ainda não está ativo. A marcação será registada, mas não será enviada confirmação por SMS.</p>}
+              {quoteLoading&&<p role="status" className="mb-4 text-sm">A confirmar o preço…</p>}
+              {quote&&<p className="mb-4 text-sm">Valor a confirmar: <strong>{campaignOfferId?campaignMoney(quote.priceCents):priceLabel(quote.priceCents)}</strong></p>}
               {submitError && <Notice>{submitError}</Notice>}
-              <Button type="submit" size="lg" disabled={sending || !name.trim() || (!email.trim() && !phone.trim())}>
+              <Button type="submit" size="lg" disabled={sending || quoteLoading || !quote || Boolean(quoteError) || !name.trim() || (!email.trim() && !phone.trim())}>
                 {sending ? 'A confirmar…' : 'Confirmar marcação'}
               </Button>
             </>

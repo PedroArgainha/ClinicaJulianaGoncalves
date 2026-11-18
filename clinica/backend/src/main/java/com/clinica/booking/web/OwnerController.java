@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,8 +42,14 @@ public class OwnerController {
 
     public record NewStaff(
             @NotBlank(message = "Indique o nome.") @Size(max = 120) String name,
-            @NotBlank(message = "Indique o email.") @Email(message = "Indique um email válido.") String email,
-            @NotBlank(message = "Indique a palavra-passe.") @Size(min = 8, message = "A palavra-passe precisa de pelo menos 8 caracteres.") String password) {}
+            @NotBlank(message = "Indique o email.") @Email(message = "Indique um email válido.") @Size(max = 255) String email,
+            @NotBlank(message = "Indique a palavra-passe.") @Size(min = 8, max = 72, message = "A palavra-passe precisa de 8 a 72 caracteres.") String password) {}
+
+    public record StaffUpdate(
+            @Size(min = 1, max = 120) String name,
+            @Email @Size(max = 255) String email,
+            @Size(min = 8, max = 72) String password,
+            Boolean active) {}
 
     public record NewTreatment(
             @NotBlank(message = "Indique o nome do serviço.") @Size(max = 120) String name,
@@ -82,16 +89,22 @@ public class OwnerController {
         return StaffView.of(staffService.create(req.name(), req.email(), req.password(), Role.STAFF));
     }
 
+    @PatchMapping("/staff/{id}")
+    public StaffView updateStaff(@PathVariable Long id, @Valid @RequestBody StaffUpdate req) {
+        return StaffView.of(staffService.updateCollaborator(id, req.name(), req.email(), req.password(), req.active()));
+    }
+
     @GetMapping("/treatments")
     @Transactional(readOnly = true)
     public List<TreatmentView> listTreatments() {
-        return treatments.findAllByOrderByIdAsc().stream().map(TreatmentView::of).toList();
+        return treatments.findAllByOrderByIdAsc().stream().map(TreatmentView::forOwner).toList();
     }
 
     @PostMapping("/treatments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public TreatmentView createTreatment(@Valid @RequestBody NewTreatment req) {
+        staff.lockAllForBooking();
         List<Staff> therapists = staff.findAllById(req.staffIds());
         if(therapists.size()!=new java.util.HashSet<>(req.staffIds()).size() || therapists.stream().anyMatch(x -> !x.isActive()))
             throw new ApiException(HttpStatus.BAD_REQUEST,"Colaboradoras inválidas.");
@@ -106,27 +119,43 @@ public class OwnerController {
         t.getQualifiedStaff().addAll(therapists);
         t.setCategory(category);
         t.setImageUrl(cleanImageUrl(req.imageUrl()));
-        return TreatmentView.of(treatments.save(t));
+        return TreatmentView.forOwner(treatments.save(t));
+    }
+
+    @PutMapping("/treatments/{id}")
+    @Transactional
+    public TreatmentView updateTreatment(@PathVariable Long id, @Valid @RequestBody NewTreatment req) {
+        staff.lockAllForBooking();
+        Treatment t = treatments.findWithStaffById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
+        List<Staff> therapists = staff.findAllById(req.staffIds());
+        if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size() || therapists.stream().anyMatch(x -> !x.isActive() && !t.getQualifiedStaff().contains(x)))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Colaboradoras inválidas.");
+        Category category = categories.findById(req.categoryId())
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Categoria não encontrada."));
+        t.setName(req.name().trim());
+        t.setDescription(req.description() == null ? null : req.description().trim());
+        t.setDurationMinutes(req.durationMinutes());
+        t.setPriceCents(req.priceCents());
+        t.setCategory(category);
+        t.setImageUrl(cleanImageUrl(req.imageUrl()));
+        t.setStaff(therapists.get(0)); // legado: não atribui colaboradora à reserva
+        t.getQualifiedStaff().clear();
+        t.getQualifiedStaff().addAll(therapists);
+        return TreatmentView.forOwner(t);
     }
 
     @PatchMapping("/treatments/{id}")
     @Transactional
     public TreatmentView patchTreatment(@PathVariable Long id, @Valid @RequestBody TreatmentPatch patch) {
+        staff.lockAllForBooking();
         Treatment t = treatments.findWithStaffById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
         t.setActive(patch.active());
-        return TreatmentView.of(t);
+        return TreatmentView.forOwner(t);
     }
 
-    /** Aceita só ficheiros do próprio site (/images/...) ou endereços https. */
     private static String cleanImageUrl(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        String value = raw.trim();
-        if (!(value.startsWith("/images/") || value.startsWith("https://"))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "O endereço da foto tem de começar por /images/ ou https://");
-        }
-        return value;
+        return com.clinica.booking.service.ImageReferences.clean(raw);
     }
 }

@@ -10,12 +10,20 @@ import com.clinica.booking.repo.BookingRepository;
 import com.clinica.booking.repo.StaffRepository;
 import com.clinica.booking.service.BookingService;
 import com.clinica.booking.service.StaffService;
+import com.clinica.booking.service.ClinicScheduleService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.time.LocalDate;
+import java.time.DayOfWeek;
+import java.time.temporal.TemporalAdjusters;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -45,7 +53,10 @@ public class StaffController {
             Instant endsAt,
             String customerName,
             String customerEmail,
-            String customerPhone) {}
+            String customerPhone,
+            Instant createdAt, Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle) {}
+
+    public record BookingStats(long today, long thisWeek, long createdToday) {}
 
     public record Window(
             @Min(value = 1, message = "Dia inválido.") @Max(value = 7, message = "Dia inválido.") int dayOfWeek,
@@ -58,6 +69,7 @@ public class StaffController {
     private final BookingService bookingService;
     private final StaffService staffService;
     private final AppProperties props;
+    private final ClinicScheduleService clinicSchedule;
 
     public StaffController(
             StaffRepository staff,
@@ -65,13 +77,15 @@ public class StaffController {
             AvailabilityRepository availability,
             BookingService bookingService,
             StaffService staffService,
-            AppProperties props) {
+            AppProperties props,
+            ClinicScheduleService clinicSchedule) {
         this.staff = staff;
         this.bookings = bookings;
         this.availability = availability;
         this.bookingService = bookingService;
         this.staffService = staffService;
         this.props = props;
+        this.clinicSchedule = clinicSchedule;
     }
 
     @GetMapping
@@ -80,21 +94,83 @@ public class StaffController {
         return new Me(s.getId(), s.getName(), s.getEmail(), s.getRole().name());
     }
 
+    /** Só leitura: permite sombrear encerramentos na agenda de toda a equipa. */
+    @GetMapping("/schedule/effective")
+    public List<ClinicScheduleService.EffectiveDay> effectiveSchedule(
+            @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return clinicSchedule.effectiveDays(from, to);
+    }
+
     @GetMapping("/bookings")
     @Transactional(readOnly = true)
-    public List<BookingView> myBookings(Authentication auth) {
-        Instant startOfToday = java.time.LocalDate.now(props.zone()).atStartOfDay(props.zone()).toInstant();
-        return bookings
-                .findGlobalUpcoming(BookingStatus.CONFIRMED, startOfToday)
-                .stream()
-                .map(StaffController::view)
-                .toList();
+    public List<BookingView> myBookings(Authentication auth,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to) {
+        Instant startOfToday = LocalDate.now(props.zone()).atStartOfDay(props.zone()).toInstant();
+        if ((from == null) != (to == null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Indique from e to em conjunto.");
+        }
+        if (from == null) {
+            return bookings.findGlobalUpcoming(BookingStatus.CONFIRMED, startOfToday)
+                    .stream().map(StaffController::view).toList();
+        }
+        if (!from.isBefore(to) || to.isAfter(from.plus(java.time.Duration.ofDays(370)))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Intervalo inválido (máximo 370 dias).");
+        }
+        return bookings.findGlobalInRange(BookingStatus.CONFIRMED, from, to)
+                .stream().map(StaffController::view).toList();
+    }
+
+    public record NewBookingCount(long count, Instant asOf) {}
+
+    /** Novas reservas confirmadas por data de criação, sem limitar a data do tratamento. */
+    @GetMapping("/bookings/new-count")
+    @Transactional(readOnly = true)
+    public NewBookingCount newBookings(@RequestParam(required = false) Instant since) {
+        // Milissegundos: referência estável no PostgreSQL e no armazenamento do navegador.
+        Instant asOf = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        if (since != null && since.isAfter(asOf)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Data de consulta inválida.");
+        }
+        return new NewBookingCount(bookings.countCreatedInRange(
+                BookingStatus.CONFIRMED, since == null ? Instant.EPOCH : since, asOf), asOf);
+    }
+
+    @GetMapping("/bookings/stats")
+    @Transactional(readOnly = true)
+    public BookingStats bookingStats(Authentication auth) {
+        LocalDate today = LocalDate.now(props.zone());
+        Instant dayFrom = today.atStartOfDay(props.zone()).toInstant();
+        Instant dayTo = today.plusDays(1).atStartOfDay(props.zone()).toInstant();
+        LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        Instant weekFrom = monday.atStartOfDay(props.zone()).toInstant();
+        Instant weekTo = monday.plusDays(7).atStartOfDay(props.zone()).toInstant();
+        return new BookingStats(
+                bookings.countStartsInRange(BookingStatus.CONFIRMED, dayFrom, dayTo),
+                bookings.countStartsInRange(BookingStatus.CONFIRMED, weekFrom, weekTo),
+                bookings.countCreatedInRange(BookingStatus.CONFIRMED, dayFrom, dayTo));
     }
 
     @PostMapping("/bookings/{bookingId}/cancel")
     public void cancel(Authentication auth, @PathVariable Long bookingId) {
         boolean owner = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OWNER"));
         bookingService.cancel(bookingId, id(auth), owner);
+    }
+
+    public record EditBookingRequest(
+            @NotNull Long treatmentId,
+            @NotNull Instant startsAt,
+            @NotBlank @Size(max = 120) String customerName,
+            @Email @Size(max = 200) String customerEmail,
+            @Size(max = 40) String customerPhone,
+            boolean reminderRequested) {}
+
+    @PutMapping("/bookings/{bookingId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void editBooking(Authentication auth, @PathVariable Long bookingId,
+            @Valid @RequestBody EditBookingRequest request) {
+        bookingService.edit(bookingId, request.treatmentId(), request.startsAt(),
+                request.customerName(), request.customerEmail(), request.customerPhone());
     }
 
     @GetMapping("/availability")
@@ -140,7 +216,8 @@ public class StaffController {
                 b.getEndsAt(),
                 b.getCustomerName(),
                 b.getCustomerEmail(),
-                b.getCustomerPhone());
+                b.getCustomerPhone(),
+                b.getCreatedAt(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle());
     }
 
     private static Long id(Authentication auth) {

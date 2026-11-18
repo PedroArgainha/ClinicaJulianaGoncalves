@@ -129,6 +129,7 @@ public class DataSeeder implements ApplicationRunner {
         t.setDurationMinutes(minutes);
         t.setPriceCents(0);
         t.setStaff(therapist);
+        t.getQualifiedStaff().add(therapist);
         t.setCategory(category);
         treatments.save(t);
     }

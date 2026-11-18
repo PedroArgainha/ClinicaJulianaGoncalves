@@ -60,6 +60,28 @@ public class Booking {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "original_price_cents") private Integer originalPriceCents;
+    @Column(name = "price_cents") private Integer priceCents;
+    @Column(name = "discount_percentage", precision = 5, scale = 2) private java.math.BigDecimal discountPercentage;
+    @Column(name = "campaign_id") private Long campaignId;
+    @Column(name = "campaign_offer_id") private Long campaignOfferId;
+    @Column(name = "campaign_title", length = 160) private String campaignTitle;
+    @Column(name = "promotion_starts_on") private java.time.LocalDate promotionStartsOn;
+    @Column(name = "promotion_ends_on") private java.time.LocalDate promotionEndsOn;
+    public Integer getOriginalPriceCents(){return originalPriceCents;}
+    public Integer getPriceCents(){return priceCents;}
+    public java.math.BigDecimal getDiscountPercentage(){return discountPercentage;}
+    public Long getCampaignOfferId(){return campaignOfferId;}
+    public String getCampaignTitle(){return campaignTitle;}
+    public java.time.LocalDate getPromotionStartsOn(){return promotionStartsOn;}
+    public java.time.LocalDate getPromotionEndsOn(){return promotionEndsOn;}
+    public void recordPrice(Integer original, Integer agreed, java.math.BigDecimal discount, Long campaignId,
+            Long offerId, String title, java.time.LocalDate from, java.time.LocalDate to) {
+        this.originalPriceCents=original;this.priceCents=agreed;this.discountPercentage=discount;
+        this.campaignId=campaignId;this.campaignOfferId=offerId;this.campaignTitle=title;
+        this.promotionStartsOn=from;this.promotionEndsOn=to;
+    }
+
     public Long getId() { return id; }
     public Treatment getTreatment() { return treatment; }
     public void setTreatment(Treatment treatment) { this.treatment = treatment; }

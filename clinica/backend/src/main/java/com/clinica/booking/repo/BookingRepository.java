@@ -12,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
+    @Query("select b.treatment.id from Booking b where b.status = :status group by b.treatment.id order by count(b) desc, b.treatment.id asc")
+    List<Long> findMostBookedTreatmentIds(@Param("status") BookingStatus status);
+
+
     @Query("""
             select b from Booking b
             where b.staff.id = :staffId
@@ -30,6 +34,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("select distinct b from Booking b where b.status = :status and b.startsAt < :to and b.endsAt > :from")
     List<Booking> findGlobalOverlapping(
         @Param("status") BookingStatus status, @Param("from") Instant from, @Param("to") Instant to);
+
+    @EntityGraph(attributePaths = {"treatment"})
+    @Query("select b from Booking b where b.status = :status and b.startsAt < :to and b.endsAt > :from order by b.startsAt asc")
+    List<Booking> findGlobalInRange(@Param("status") BookingStatus status,
+                                    @Param("from") Instant from,
+                                    @Param("to") Instant to);
+
+    @Query("select count(b) from Booking b where b.status = :status and b.startsAt >= :from and b.startsAt < :to")
+    long countStartsInRange(@Param("status") BookingStatus status, @Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("select count(b) from Booking b where b.status = :status and b.createdAt >= :from and b.createdAt < :to")
+    long countCreatedInRange(@Param("status") BookingStatus status, @Param("from") Instant from, @Param("to") Instant to);
 
     @EntityGraph(attributePaths = {"treatment"})
     @Query("select b from Booking b where b.status = :status and b.startsAt >= :from order by b.startsAt asc")

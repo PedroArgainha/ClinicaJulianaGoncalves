@@ -1,45 +1,116 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowUp, Pencil, Plus, Power } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Field, Input, Notice, Select } from '@/components/ui/field';
+import BackofficeTable, { type Column } from '@/components/backoffice/BackofficeTable';
+import CampaignForm from '@/components/backoffice/forms/CampaignForm';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/backoffice/ui/dialog';
+import { Button } from '@/components/backoffice/ui/button';
+import { CampaignPresentation } from '@/components/CampaignsPreview';
+import { createCampaign, getOwnerCampaigns, getServices, setCampaignActive, updateCampaign, type Campaign, type CampaignInput, type CampaignOffer, type Service } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { createCampaign, deleteCampaign, getOwnerCampaigns, updateCampaign, type Campaign, type CampaignInput } from '@/lib/api';
+import { todayISO } from '@/lib/format';
 
-const empty: CampaignInput = {title:'',description:'',imageUrl:'',imageAlt:'',ctaLabel:'',ctaTarget:'',campaignType:'INSTITUTIONAL',startsOn:null,endsOn:null,active:false,sortOrder:0};
+import { promotionalPrice } from '@/lib/promotion';
+
+const columns:Column[]=[{key:'name',label:'Nome interno'},{key:'title',label:'Título do banner'},{key:'period',label:'Período'},{key:'status',label:'Estado'},{key:'count',label:'Ofertas'}];
+const empty=():CampaignInput=>({internalName:'',title:'',description:'',imageUrl:'',startsOn:null,endsOn:null,active:true,ctaText:'Ver ofertas',displayOrder:0,offers:[]});
+const primary='bg-[#93714B] text-white hover:bg-[#795A37]';
+const dateLabel=(value:string|null)=>value?new Date(`${value}T12:00:00`).toLocaleDateString('pt-PT'):'—';
+
 export default function CampaignsAdmin() {
-  const {session}=useAuth();
+  const {session,signOut}=useAuth();
+  const token=session?.token??'';
   const [items,setItems]=useState<Campaign[]>([]);
-  const [draft,setDraft]=useState<CampaignInput>({...empty});
-  const [editing,setEditing]=useState<number|null>(null);
+  const [services,setServices]=useState<Service[]>([]);
+  const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
+  const [draft,setDraft]=useState<CampaignInput|null>(null);
+  const [editing,setEditing]=useState<Campaign|null>(null);
+  const [target,setTarget]=useState<Campaign|null>(null);
+  const [preview,setPreview]=useState(false);
   const [saving,setSaving]=useState(false);
-  const load=useCallback(()=>{if(session?.token)getOwnerCampaigns(session.token).then(setItems).catch((e:Error)=>setError(e.message));},[session?.token]);
-  useEffect(()=>{load();},[load]);
-  const change=<K extends keyof CampaignInput>(key:K,value:CampaignInput[K])=>setDraft(d=>({...d,[key]:value}));
-  async function save(e:FormEvent){e.preventDefault();if(!session)return;setSaving(true);setError('');try{
-    if(editing)await updateCampaign(session.token,editing,draft);else await createCampaign(session.token,draft);
-    toast.success('Campanha guardada.');setDraft({...empty});setEditing(null);load();
-  }catch(e){setError((e as Error).message)}finally{setSaving(false)}}
-  async function remove(id:number){if(!session||!window.confirm('Eliminar esta campanha?'))return;try{await deleteCampaign(session.token,id);toast.success('Campanha eliminada');load()}catch(e){setError((e as Error).message)}}
-  return <div><header className="mb-8 border-b border-border pb-6"><p className="text-xs tracking-widest text-gold-deep">GESTÃO DE CONTEÚDOS</p><h2 className="mt-3 font-serif text-3xl italic">Campanhas e promoções</h2><p className="mt-3 text-sm leading-7 text-muted-foreground">Banners e campanhas temáticas. A aplicação automática de descontos no preço da reserva necessita de integração adicional e não está ativa.</p></header>
-    {error && <Notice>{error}</Notice>}
-    <div className="mb-10 space-y-3">{items.length===0 && <p className="text-sm text-muted-foreground">Ainda não existem campanhas.</p>}
-      {items.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4"><div><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.active?'Ativa':'Inativa'} · {item.campaignType} · {item.startsOn||'Sem início'} — {item.endsOn||'Sem fim'}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>{setEditing(item.id);setDraft({...item});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</Button><Button size="sm" variant="quiet" onClick={()=>remove(item.id)}>Eliminar</Button></div></div>)}
-    </div>
-    <h3 className="mb-4 font-serif text-2xl italic">{editing?'Editar campanha':'Nova campanha'}</h3>
-    <form onSubmit={save} className="grid gap-4 bg-card p-6 sm:grid-cols-2">
-      <Field label="Título"><Input required maxLength={160} value={draft.title} onChange={e=>change('title',e.target.value)}/></Field>
-      <Field label="Tipo"><Select value={draft.campaignType} onChange={e=>change('campaignType',e.target.value as CampaignInput['campaignType'])}><option value="INSTITUTIONAL">Banner institucional</option><option value="THEMATIC">Campanha temática</option><option value="PROMOTION">Promoção (apenas divulgação)</option></Select></Field>
-      <Field label="Descrição"><Input value={draft.description||''} onChange={e=>change('description',e.target.value)}/></Field>
-      <Field label="Imagem (URL /images/... ou https://)"><Input value={draft.imageUrl||''} onChange={e=>change('imageUrl',e.target.value)}/></Field>
-      <Field label="Texto alternativo da imagem"><Input value={draft.imageAlt||''} onChange={e=>change('imageAlt',e.target.value)}/></Field>
-      <Field label="Texto do botão"><Input value={draft.ctaLabel||''} onChange={e=>change('ctaLabel',e.target.value)}/></Field>
-      <Field label="Destino do botão (rota interna)"><Input placeholder="/servicos" value={draft.ctaTarget||''} onChange={e=>change('ctaTarget',e.target.value)}/></Field>
-      <Field label="Ordem"><Input type="number" value={draft.sortOrder} onChange={e=>change('sortOrder',Number(e.target.value))}/></Field>
-      <Field label="Data de início"><Input type="date" value={draft.startsOn||''} onChange={e=>change('startsOn',e.target.value||null)}/></Field>
-      <Field label="Data de fim"><Input type="date" value={draft.endsOn||''} onChange={e=>change('endsOn',e.target.value||null)}/></Field>
-      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={draft.active} onChange={e=>change('active',e.target.checked)}/> Publicar campanha</label>
-      <div className="flex gap-3"><Button type="submit" disabled={saving}>{saving?'A guardar…':'Guardar campanha'}</Button>{editing && <Button type="button" variant="outline" onClick={()=>{setEditing(null);setDraft({...empty})}}>Cancelar edição</Button>}</div>
-    </form>
+  const [uploading,setUploading]=useState(false);
+  const [expanded,setExpanded]=useState(false);
+  const [baseline,setBaseline]=useState('');
+  const [pending,setPending]=useState<null | {campaign?:Campaign; create?:boolean}>(null);
+  const transition=useRef<ReturnType<typeof setTimeout> | null>(null);
+  const opener=useRef<HTMLElement | null>(null);
+  useEffect(()=>()=>{if(transition.current)clearTimeout(transition.current);},[]);
+  const dirty=!!draft && JSON.stringify(draft)!==baseline;
+  const panelId=editing?`campaign-panel-${editing.id}`:'campaign-panel-new';
+  function afterCollapse(action:()=>void) {
+    setExpanded(false);
+    if(transition.current)clearTimeout(transition.current);
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    transition.current=setTimeout(()=>{transition.current=null;action();},reduced?0:250);
+  }
+  function close() {
+    if(saving||uploading||transition.current)return;
+    if(dirty){setPending({});return;}
+    discard();
+  }
+  function discard() {
+    afterCollapse(()=>{setDraft(null);setPreview(false);opener.current?.focus({preventScroll:true});});
+  }
+  const [formError,setFormError]=useState('');
+  const report=useCallback((cause:unknown)=>{if((cause as {status?:number}).status===401)signOut();return (cause as Error).message;},[signOut]);
+  const load=useCallback(async()=>{
+    setLoading(true);
+    try {const [campaigns,catalog]=await Promise.all([getOwnerCampaigns(token),getServices()]);setItems(campaigns);setServices(catalog.filter(s=>s.priceCents>0));setError('');}
+    catch(cause){setError(report(cause));}finally{setLoading(false);}
+  },[token,report]);
+  useEffect(()=>{void load();},[load]);
+  const rows=useMemo(()=>items.map(c=>({id:c.id,name:c.internalName,title:c.title,period:`${dateLabel(c.startsOn)} — ${dateLabel(c.endsOn)}`,status:!c.active?'Inativa':c.startsOn&&c.startsOn>todayISO()?'Agendada':c.endsOn&&c.endsOn<todayISO()?'Terminada':'Ativa',count:c.offers.length})),[items]);
+  function open(campaign?:Campaign) {
+    if(saving||uploading||transition.current)return;
+    opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const same=!!draft&&(editing?.id??null)===(campaign?.id??null);
+    if(same){setExpanded(value=>!value);return;}
+    if(draft&&dirty){setPending({campaign,create:!campaign});return;}
+    if(draft)afterCollapse(()=>start(campaign));else start(campaign);
+  }
+  function start(campaign?:Campaign) {
+    const value:CampaignInput=campaign?{internalName:campaign.internalName,title:campaign.title,description:campaign.description,imageUrl:campaign.imageUrl,startsOn:campaign.startsOn,endsOn:campaign.endsOn,active:campaign.active,ctaText:campaign.ctaText||'Ver ofertas',displayOrder:campaign.displayOrder,offers:campaign.offers.map(o=>({treatmentId:o.treatmentId,discountPercentage:o.discountPercentage,displayOrder:o.displayOrder}))}:empty();
+    setEditing(campaign??null);setDraft(value);setBaseline(JSON.stringify(value));setFormError('');setPreview(false);
+    // Mount closed first, then let CSS animate the intrinsic height.
+    transition.current=setTimeout(()=>{setExpanded(true);transition.current=null;},20);
+  }
+  function serviceFor(id:number) {
+    return services.find(s=>s.id===id)??editing?.offers.find(s=>s.treatmentId===id);
+  }
+  const selected:CampaignOffer[]=draft?.offers.flatMap((input,index)=>{
+    const s=serviceFor(input.treatmentId);if(!s)return [];
+    return [{...s,id:editing?.offers.find(o=>o.treatmentId===input.treatmentId)?.id??-(index+1),treatmentId:input.treatmentId,
+      available:services.some(item=>item.id===input.treatmentId),discountPercentage:input.discountPercentage,
+      promotionalPriceCents:promotionalPrice(s.priceCents,input.discountPercentage),displayOrder:index}];
+  })??[];
+  const previewCampaign=draft?{id:editing?.id??0,title:draft.title,description:draft.description,imageUrl:draft.imageUrl??'',startsOn:draft.startsOn??'',endsOn:draft.endsOn??'',ctaText:draft.ctaText,displayOrder:draft.displayOrder,offers:selected}:null;
+  async function save(event:FormEvent) {
+    event.preventDefault();if(!draft)return;setSaving(true);setFormError('');
+    try {if(editing)await updateCampaign(token,editing.id,draft);else await createCampaign(token,draft);toast.success('Campanha guardada.');discard();window.dispatchEvent(new Event('clinica:campaigns-changed'));await load();}
+    catch(cause){setFormError(report(cause));}finally{setSaving(false);}
+  }
+  async function toggle() {
+    if(!target)return;setSaving(true);setFormError('');
+    try{await setCampaignActive(token,target.id,!target.active);toast.success(target.active?'Campanha desativada.':'Campanha ativada.');setTarget(null);window.dispatchEvent(new Event('clinica:campaigns-changed'));await load();}
+    catch(cause){setFormError(report(cause));}finally{setSaving(false);}
+  }
+  const panel=draft&&<div id={panelId} className="campaign-slide" data-open={expanded} inert={!expanded} aria-hidden={!expanded}>
+    <div className="campaign-slide-clip"><section className="campaign-inline-panel" aria-labelledby={`${panelId}-title`}>
+      <div className="mb-6 flex items-center justify-between gap-3"><h2 id={`${panelId}-title`} className="text-xl font-semibold text-[#1F1C19]">{editing?'Editar campanha':'Nova campanha'}</h2><button type="button" className="clinic-btn" disabled={saving||uploading} aria-expanded={expanded} aria-controls={panelId} onClick={()=>{setExpanded(false);document.querySelector<HTMLButtonElement>(`button[aria-controls="${panelId}"]`)?.focus({preventScroll:true});}}><ArrowUp size={14}/>Recolher</button></div>
+      <CampaignForm draft={draft} editing={editing} services={services} saving={saving} uploading={uploading} formError={formError} onChange={setDraft} onBusyChange={setUploading} onSave={save} onCancel={close} onPreview={()=>setPreview(true)}/>
+    </section></div>
+  </div>;
+  return <div className="clinic-campaigns-admin">
+    {error&&<p role="alert" className="mb-4 text-sm text-[#795A37]">{error} <button className="underline" onClick={()=>void load()}>Tentar novamente</button></p>}
+    <BackofficeTable title="Campanhas" columns={columns} data={rows} type="outros" showFilters={false} searchPlaceholder="Pesquisar campanhas..." toolbarActions={<button className="backoffice-btn" aria-expanded={!!draft&&!editing&&expanded} aria-controls="campaign-panel-new" onClick={()=>open()}><Plus size={14}/>Adicionar campanha</button>}
+      beforeTable={!editing?panel:null} expandedRowId={expanded?editing?.id:undefined}
+      onRowClick={row=>open(items.find(item=>item.id===row.id))}
+      renderRowPanel={row=>editing?.id===row.id?panel:null}
+      renderActions={row=>{const c=items.find(item=>item.id===row.id)!;return <><button className="backoffice-action-btn" title="Editar campanha" aria-label={`Editar campanha ${c.internalName}`} aria-expanded={editing?.id===c.id&&expanded} aria-controls={`campaign-panel-${c.id}`} onClick={()=>open(c)}><Pencil size={16}/></button><button className="backoffice-action-btn" title={c.active?'Desativar':'Ativar'} aria-label={`${c.active?'Desativar':'Ativar'} campanha ${c.internalName}`} onClick={()=>{setFormError('');setTarget(c);}}><Power size={16}/></button></>;}}/>
+    {loading&&<p role="status" className="mt-3 text-sm text-[#88776A]">A carregar campanhas…</p>}
+    <Dialog open={preview} onOpenChange={setPreview}><DialogContent className="campaign-preview-dialog bg-white sm:max-w-5xl"><DialogHeader><DialogTitle>Pré-visualização da campanha</DialogTitle><DialogDescription className="sr-only">Apresentação do banner e das ofertas no website.</DialogDescription></DialogHeader>{previewCampaign&&<CampaignPresentation campaign={previewCampaign} preview/>}</DialogContent></Dialog>
+    <Dialog open={pending!==null} onOpenChange={value=>{if(!value)setPending(null);}}><DialogContent className="bg-white"><DialogHeader><DialogTitle>Descartar alterações?</DialogTitle><DialogDescription>Existem alterações por guardar nesta campanha.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={()=>setPending(null)}>Continuar a editar</Button><Button className={primary} onClick={()=>{const next=pending;setPending(null);if(next?.campaign||next?.create)afterCollapse(()=>start(next.campaign));else discard();}}>Descartar alterações</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={target!==null} onOpenChange={value=>{if(!value&&!saving)setTarget(null);}}><DialogContent className="bg-white"><DialogHeader><DialogTitle>{target?.active?'Desativar campanha?':'Ativar campanha?'}</DialogTitle><DialogDescription>{target?.active?'A campanha deixa de ser apresentada. Os serviços e as reservas mantêm-se.':'A campanha será apresentada durante o período definido.'}</DialogDescription></DialogHeader>{formError&&<p role="alert" className="text-sm text-[#795A37]">{formError}</p>}<DialogFooter><Button variant="outline" disabled={saving} onClick={()=>setTarget(null)}>Cancelar</Button><Button className={primary} disabled={saving} onClick={toggle}>{saving?'A guardar…':target?.active?'Desativar':'Ativar'}</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }

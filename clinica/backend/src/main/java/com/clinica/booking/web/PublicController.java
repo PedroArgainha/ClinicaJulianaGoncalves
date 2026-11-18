@@ -49,6 +49,12 @@ public class PublicController {
             Long categoryId,
             String imageUrl) {
 
+        public static TreatmentView forOwner(Treatment t) {
+            return new TreatmentView(t.getId(), t.getName(), t.getDescription(), t.getDurationMinutes(),
+                    t.getPriceCents(), t.getQualifiedStaff().stream().map(com.clinica.booking.domain.Staff::getId).toList(),
+                    t.isActive(), t.getCategory() == null ? null : t.getCategory().getId(), t.getImageUrl());
+        }
+
         public static TreatmentView of(Treatment t) {
             return new TreatmentView(
                     t.getId(),
@@ -69,25 +75,30 @@ public class PublicController {
             @NotBlank(message = "Indique o seu nome.") @Size(max = 120, message = "O nome é demasiado longo.") String customerName,
             @Email(message = "Indique um email válido.") @Size(max = 200) String customerEmail,
             @Size(max = 40) String customerPhone,
-            boolean reminderRequested) {}
+            boolean reminderRequested, Long campaignOfferId, @jakarta.validation.constraints.Min(0) Integer expectedPriceCents) {}
 
     public record BookingConfirmation(
-            Long id, String treatmentName, Instant startsAt, String customerEmail, String customerPhone) {}
+            Long id, String treatmentName, Instant startsAt, String customerEmail, String customerPhone,
+            Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle) {}
 
+    private final com.clinica.booking.repo.BookingRepository bookingRepository;
     private final TreatmentRepository treatments;
     private final CategoryRepository categories;
     private final SlotService slots;
     private final BookingService bookings;
+    private final com.clinica.booking.service.BookingPricingService pricing;
 
     public PublicController(
             TreatmentRepository treatments,
             CategoryRepository categories,
             SlotService slots,
-            BookingService bookings) {
+            BookingService bookings, com.clinica.booking.service.BookingPricingService pricing, com.clinica.booking.repo.BookingRepository bookingRepository) {
         this.treatments = treatments;
         this.categories = categories;
         this.slots = slots;
         this.bookings = bookings;
+        this.pricing = pricing;
+        this.bookingRepository = bookingRepository;
     }
 
     @GetMapping("/categories")
@@ -104,6 +115,16 @@ public class PublicController {
         return treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().stream()
                 .map(TreatmentView::of)
                 .toList();
+    }
+
+    /** Só serviços reserváveis e reservas confirmadas; sem expor dados de clientes. */
+    @GetMapping("/services/popular")
+    @Transactional(readOnly = true)
+    public List<TreatmentView> popularServices() {
+        var available = treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().stream()
+                .collect(java.util.stream.Collectors.toMap(Treatment::getId, t -> t));
+        return bookingRepository.findMostBookedTreatmentIds(com.clinica.booking.domain.BookingStatus.CONFIRMED).stream()
+                .filter(available::containsKey).limit(9).map(id -> TreatmentView.of(available.get(id))).toList();
     }
 
     @GetMapping("/services/{id}/days")
@@ -124,16 +145,23 @@ public class PublicController {
         return slots.freeSlots(activeTreatment(id), date);
     }
 
+    @GetMapping("/services/{id}/quote")
+    public com.clinica.booking.service.BookingPricingService.Quote quote(@PathVariable Long id,
+            @RequestParam(required=false) Long campaignOfferId,
+            @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate date) {
+        return pricing.quote(id,campaignOfferId,date);
+    }
+
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.CREATED)
     public BookingConfirmation book(@Valid @RequestBody BookingRequest req) {
-        Booking b = bookings.book(req.treatmentId(), req.startsAt(), req.customerName(), req.customerEmail(), req.customerPhone(), req.reminderRequested());
+        Booking b = bookings.book(req.treatmentId(), req.startsAt(), req.customerName(), req.customerEmail(), req.customerPhone(), req.reminderRequested(), req.campaignOfferId(), req.expectedPriceCents());
         return new BookingConfirmation(
                 b.getId(),
                 b.getTreatment().getName(),
                 b.getStartsAt(),
                 b.getCustomerEmail(),
-                b.getCustomerPhone());
+                b.getCustomerPhone(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle());
     }
 
     private Treatment activeTreatment(Long id) {

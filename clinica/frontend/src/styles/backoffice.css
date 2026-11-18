@@ -1,0 +1,97 @@
+/* Adaptado de Sofia/components/backoffice/backoffice.css.
+   Mesmas proporções, espaçamentos e estilo de tabelas; paleta exclusivamente bege/dourado. */
+.backoffice-wrapper, .backoffice-wrapper * { font-family: Poppins, sans-serif !important; }
+body.backoffice, body.backoffice * { font-family: Poppins, sans-serif !important; }
+body.backoffice [role="dialog"] { background-color: #FFFFFF; }
+.clinic-backoffice { display: flex; min-height: 100vh; background: #fff; color: #25201b; font-family: Poppins, sans-serif; }
+.clinic-backoffice button { font-family: inherit; }
+.clinic-sidebar { width:250px; min-width:250px; background:#f5efe6; border-right:1px solid #e3d7c6; padding:2rem 0; display:flex; flex-direction:column; justify-content:space-between; gap:1rem; }
+.clinic-sidebar-title { display:block; font-size:.65rem; font-weight:600; letter-spacing:.15em; color:#806039; text-transform:uppercase; padding:0 1.5rem; margin-bottom:.75rem; }
+.clinic-sidebar-link { display:flex; align-items:center; gap:.75rem; width:100%; padding:.75rem 1.5rem; font-size:.8rem; font-weight:400; color:#795a37; text-align:left; text-decoration:none; transition: background .2s ease; border:0; border-left:3px solid transparent; letter-spacing:.03em; cursor:pointer; background:transparent; }
+.clinic-sidebar-link:hover { background:rgba(144,109,61,.07); border-left-color:#bda580; }
+.clinic-sidebar-link.active { background:rgba(144,109,61,.12); border-left-color:#907044; font-weight:500; }
+.clinic-sidebar-link svg { flex-shrink:0; opacity:.75; }
+.clinic-sidebar-link.active svg {opacity:1;}
+.clinic-sidebar-footer { padding-top:1rem; border-top:1px solid #e3d7c6; }
+.clinic-sidebar-user { display:block; font-size:.72rem; color:#806b51; padding:0 1.5rem .5rem; }
+.clinic-backoffice-content { flex:1; min-width:0; background:white; padding:2rem 2.5rem; overflow-x:auto; }
+.clinic-overview { font-family: 'Poppins', sans-serif; }
+.clinic-page-heading {font-size:1.35rem; font-weight:600; color:#1a1a1a; margin-bottom:1.5rem;}
+.clinic-topbar {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;}
+.clinic-actions {display:flex; align-items:center; flex-wrap:wrap; gap:.5rem;}
+.clinic-control {border:1px solid #d9cdb8; background:white; color:#53412c; padding:.6rem .85rem; font-size:.82rem; outline:none; min-height:38px; border-radius:0;}
+.clinic-control:focus {border-color:#907044; box-shadow:0 0 0 2px #90704422;}
+.clinic-btn {display:inline-flex;align-items:center;justify-content:center;gap:.4rem; background:white;color:#795a37; border:1px solid #d9cdb8; padding:.55rem 1rem; font-size:.78rem;font-weight:500;letter-spacing:.02em;cursor:pointer;}
+.clinic-btn:hover, .clinic-btn.active {background:#eee5d7; border-color:#a48a65;}
+.clinic-btn:disabled {opacity:.45; cursor:not-allowed;}
+.clinic-table-wrap {overflow-x:auto; border:1px solid #ece5da; background:white; box-shadow:0 1px 3px #00000008;}
+.clinic-table {width:100%;border-collapse:collapse;}
+.clinic-table thead {background:#f5efe6;}
+.clinic-table th {padding:.85rem 1rem; text-align:left;white-space:nowrap; font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#806039;border-bottom:1px solid #e3d7c6;}
+.clinic-table td {padding:.75rem 1rem;font-size:.82rem;color:#444;border-bottom:1px solid #0000000a;}
+.clinic-table tbody tr:hover {background:#fbf8f3;}
+.clinic-table tbody tr:last-child td {border-bottom:0;}
+.clinic-empty {padding:3rem 1.5rem;text-align:center;color:#806b51;font-size:.85rem;}
+.clinic-kpi {border:1px solid #e3d7c6;background:white;padding:1.5rem;}
+.clinic-kpi-label {font-size:.75rem; font-weight:600; color:#795a37;}
+.clinic-kpi-value {font-size:2rem;font-weight:600; margin-top:.5rem; font-variant-numeric:tabular-nums;}
+.clinic-calendar-cell {vertical-align:top; height:100px; min-width:100px; border:1px solid #e8ddcd;padding:.5rem;}
+.clinic-calendar-cell.outside {background:#f9f7f3;color:#b1a593;}
+.clinic-event {display:block;text-align:left;width:100%;margin-top:.3rem;padding:.3rem .4rem;border-left:2px solid #96734e;background:#f4ebdf;font-size:.72rem;line-height:1.35;color:#4d3720;}
+@media(max-width:800px){.clinic-backoffice{display:block;}.clinic-sidebar{width:100%;min-width:0;padding:1rem 0;}.clinic-sidebar nav{display:flex;overflow-x:auto;}.clinic-sidebar-link{white-space:nowrap;}.clinic-sidebar-footer{display:none;}.clinic-backoffice-content{padding:1.25rem;}}
+
+/* Marcações: pesquisa e ações compactas, sem alterar as restantes tabelas. */
+.reservations-search { position: relative; flex: 1; max-width: 360px; min-width: 200px; }
+.reservations-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #907044; pointer-events: none; }
+.reservations-search .clinic-control { width: 100%; padding-left: 40px; }
+.clinic-reservations .clinic-table td { padding-top: 6px; padding-bottom: 6px; }
+.clinic-reservations .clinic-table th { padding-top: 10px; padding-bottom: 10px; }
+.reservation-actions { display: flex; align-items: center; gap: 6px; }
+.reservation-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: #93714B; background: transparent; cursor: pointer; }
+.reservation-action:hover { background: #F5EFE6; color: #795A37; }
+.clinic-btn.clinic-btn-primary { background: #93714B; border-color: #93714B; color: #FFFFFF; }
+.clinic-btn.clinic-btn-primary:hover { background: #795A37; border-color: #795A37; }
+.booking-unread-badge { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; background: #93714B; color: white; font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* Colaboradoras reutiliza a tabela Sofia dentro do layout já existente. */
+.clinic-staff-admin > .backoffice-content { padding: 0; overflow: visible; }
+.clinic-staff-admin .backoffice-table-wrapper { overflow-x: auto; }
+.clinic-staff-admin .backoffice-topbar-actions { flex-wrap: wrap; }
+
+/* Os botões ficam fora da zona de scroll, sempre no limite inferior do popup. */
+[role="dialog"].service-editor-dialog { display: flex; flex-direction: column; gap: 0; padding: 0; max-height: 90dvh; overflow: hidden; }
+.service-editor-header { flex-shrink: 0; padding: 24px 48px 0 24px; }
+.service-editor-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 28px 24px 16px; }
+.service-editor-footer { flex-shrink: 0; position: relative; z-index: 1; margin: 0; padding: 16px 24px; border-top: 1px solid #F0EBE5; background: #FFFFFF; }
+
+/* Títulos iguais ao popup «Encerrar período» de Horários. */
+body.backoffice [data-slot="dialog-title"] { font-family: var(--font-sans) !important; font-size: 20px; font-weight: 600; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; color: #1F1C19; }
+
+/* Campanhas partilha a tabela Sofia e o rodapé dos formulários de serviços. */
+.clinic-campaigns-admin > .backoffice-content { padding: 0; overflow: visible; }
+.clinic-campaigns-admin .backoffice-table-wrapper { overflow-x: auto; }
+.reservation-action:disabled { opacity: .35; cursor: default; }
+
+/* Painéis de campanhas: altura intrínseca, scroll da página e movimento discreto. */
+.clinic-campaigns-admin .backoffice-row-panel > td { padding: 0; border: 0; }
+.clinic-campaigns-admin .backoffice-expandable-row { cursor: pointer; }
+.clinic-campaigns-admin .backoffice-expandable-row[data-expanded="true"] { background: #FBF8F3; }
+.campaign-slide { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 250ms ease, visibility 250ms; }
+.campaign-slide[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
+.campaign-slide-clip { min-height: 0; overflow: hidden; }
+.campaign-inline-panel { min-width: 0; padding: 24px; background: #FFFFFF; border-block: 1px solid #E6D9CA; }
+.campaign-form-body { min-width: 0; }
+.campaign-form-footer { margin-top: 24px; padding-top: 20px; border-top: 1px solid #F0EBE5; }
+.campaign-preview-dialog { max-height: 90dvh; overflow-y: auto; }
+@media(max-width:767px) {
+  .campaign-inline-panel { padding: 16px; }
+  .clinic-campaigns-admin .backoffice-table { table-layout: fixed; }
+  .clinic-campaigns-admin .backoffice-table th, .clinic-campaigns-admin .backoffice-table td { white-space: normal; overflow-wrap: anywhere; padding-inline: 5px; }
+  .clinic-campaigns-admin .backoffice-table .backoffice-row-panel > td { padding: 0; }
+  .clinic-campaigns-admin .backoffice-table th.actions-col, .clinic-campaigns-admin .backoffice-table td.actions-col { width: 64px; }
+}
+@media(prefers-reduced-motion:reduce) { .campaign-slide { transition: none; } }
+/* O bloqueio móvel e a altura fixa legados não se aplicam à edição inline. */
+.backoffice-wrapper:has(.clinic-campaigns-admin) { height: auto; overflow: visible; }
+.backoffice-wrapper:has(.clinic-campaigns-admin) > .backoffice-content { overflow: visible; }
+@media(max-width:1023px) { .backoffice-wrapper:has(.clinic-campaigns-admin) { display: flex !important; } }

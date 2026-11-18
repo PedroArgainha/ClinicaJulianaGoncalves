@@ -1,57 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CampaignsPreview } from '@/components/CampaignsPreview';
 import { Link } from 'react-router-dom';
-import { Phone, MapPin } from 'lucide-react';
+import { Phone, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 import BounceCards from '@/components/BounceCards';
 import { useCookieConsent } from '@/components/CookieConsent';
 import { InstagramIcon } from '@/components/InstagramIcon';
 import { Photo } from '@/components/Photo';
 import { SectionTitle } from '@/components/SectionTitle';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/field';
 import { useCatalog } from '@/lib/catalog';
 import { site } from '@/lib/site';
+import { getPopularServices, type Service } from '@/lib/api';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { A11y, Navigation, Autoplay } from 'swiper/modules';
+import '@/styles/home-banner.css';
 
 function Hero() {
+  const [reducedMotion,setReducedMotion]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(()=>{
+    const media=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update=()=>setReducedMotion(media.matches);
+    media.addEventListener('change',update);
+    return()=>media.removeEventListener('change',update);
+  },[]);
   return (
-    <section className="grid min-h-[30rem] lg:grid-cols-2">
-      <div className="order-2 flex flex-col justify-center px-6 py-14 sm:px-12 lg:order-1 lg:px-20 lg:py-20">
-        <h1 className="max-w-[16ch] font-serif text-4xl italic leading-[1.1] sm:text-5xl lg:text-6xl">{site.tagline}</h1>
-        <p className="mt-6 max-w-[40ch] text-lg font-light text-muted-foreground">
-          Medicina tradicional chinesa, estética avançada e terapias energéticas, em Guimarães.{' '}
-          {site.homeVisits}
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-6">
-          <Button asChild size="lg">
-            <Link to="/reservar">Reservar uma hora</Link>
-          </Button>
-          <a href="#servicos" className="font-medium underline underline-offset-4 hover:text-gold-deep">
-            Ver serviços
-          </a>
-        </div>
-      </div>
-      <div className="relative order-1 h-72 sm:h-96 lg:order-2 lg:h-auto">
-        <Photo
-          src={site.images.banner}
-          alt="O interior do centro clínico"
-          label="O nosso espaço"
-          loading="eager"
-          className="absolute inset-0 h-full w-full"
-        />
-      </div>
+    <section className="w-full overflow-hidden bg-card" aria-label="Banners em destaque">
+      <h1 className="sr-only">{site.name} — {site.tagline}</h1>
+      <Swiper key={String(reducedMotion)} modules={[Navigation,Autoplay,A11y]} spaceBetween={0} slidesPerView={1} navigation
+        autoplay={reducedMotion?false:{delay:5000,disableOnInteraction:false,pauseOnMouseEnter:true}} loop speed={reducedMotion?0:300}
+        a11y={{prevSlideMessage:'Banner anterior',nextSlideMessage:'Banner seguinte',slideLabelMessage:'Banner {{index}} de {{slidesLength}}'}}
+        className="home-banner h-140 md:h-125 lg:h-180">
+        {site.images.homeBanners.map((banner,index)=><SwiperSlide key={banner.src}>
+          <div className="relative h-full w-full"><Photo src={banner.src} alt={banner.alt} loading={index===0?'eager':'lazy'} fetchPriority={index===0?'high':'auto'} className="absolute inset-0 h-full w-full"/></div>
+        </SwiperSlide>)}
+      </Swiper>
     </section>
   );
 }
 
 function Intro() {
   return (
-    <section className="bg-card">
+    <section id="juliana" className="bg-[#F5EFE6]">
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 md:grid-cols-[2fr_3fr] md:gap-16 md:py-24">
-        <div className="mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden">
+        <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-full border-8 border-white">
           <Photo src={site.images.owner} alt="Juliana Gonçalves" label="Juliana Gonçalves" className="h-full w-full" />
         </div>
         <div>
-          <p className="font-script text-5xl text-gold-deep md:text-6xl">Juliana Gonçalves</p>
+        
+          <p className="font-script text-5xl text-gold-deep md:text-6xl">by Juliana Gonçalves</p>
           <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-muted-foreground md:text-lg">
             Três áreas de cuidado no mesmo centro: medicina tradicional chinesa e terapias, estética avançada e rituais estéticos. Escolha o serviço, veja as horas livres e marque online. Se preferir, vamos a sua casa.
           </p>
@@ -61,37 +57,67 @@ function Intro() {
   );
 }
 
+const homeCategories = [
+  { name: 'Medicina Tradicional Chinesa', catalogNames: ['Medicina Tradicional Chinesa', 'Medicina Tradicional Chinesa e Terapias'], imageUrl: '/images/categorias/medicinatradicionalchinesa.png' },
+  { name: 'Estética Avançada', catalogNames: ['Estética Avançada'], imageUrl: '/images/categorias/esteticaavancada.png' },
+  { name: 'Tratamentos Corporais', catalogNames: ['Tratamentos Corporais'], imageUrl: '/images/categorias/tratamentoscorporais.png' },
+];
+
+/** As três categorias da homepage são fixas; as ligações usam o catálogo quando disponível. */
 function Services() {
-  const { categories, services, loading, error } = useCatalog();
+  const { categories } = useCatalog();
   return (
-    <section id="servicos" className="px-4 py-16 md:py-24" aria-labelledby="servicos-title">
-      <SectionTitle overline="DESCUBRA" id="servicos-title">As nossas áreas</SectionTitle>
-      <p className="mx-auto mb-12 max-w-2xl text-center font-light leading-7 text-muted-foreground">
-        Três formas de cuidar de si. Descubra os tratamentos, preços e durações de cada área.
-      </p>
-      {error && <Notice className="mx-auto max-w-3xl">{error}</Notice>}
-      {loading && !error && <p className="text-center text-muted-foreground">A carregar categorias…</p>}
-      <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
-        {categories.map((category, index) => {
-          const total = services.filter((s) => s.categoryId === category.id).length;
-          return (
-            <Link key={category.id} to={`/servicos/categoria/${category.id}`} className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
-              <div className="relative aspect-[3/4] overflow-hidden bg-card">
-                <Photo src={category.imageUrl} alt={category.name} label={category.name} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105" />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-                <span className="absolute inset-x-0 bottom-0 p-6 text-white">
-                  <span className="mb-3 block text-xs tracking-[0.3em] text-white/75">0{index + 1} / 03</span>
-                  <span className="block font-serif text-2xl italic leading-tight lg:text-3xl">{category.name}</span>
-                  <span className="mt-3 block text-xs tracking-[0.15em] text-white/80">{total} {total === 1 ? 'TRATAMENTO' : 'TRATAMENTOS'} · EXPLORAR →</span>
-                </span>
-              </div>
-            </Link>
-          );
+    <section id="servicos" className="bg-white px-6 py-16 md:py-24" aria-labelledby="servicos-title">
+      <SectionTitle overline="OS NOSSOS" id="servicos-title" showDivider={false}>Cuidados e tratamentos</SectionTitle>
+      <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-3 md:gap-8">
+        {homeCategories.map(category => {
+          const catalogCategory = categories.find(item => category.catalogNames.some(name => name.toLocaleLowerCase('pt-PT') === item.name.toLocaleLowerCase('pt-PT')));
+          return <Link key={category.name} to={catalogCategory ? `/servicos/categoria/${catalogCategory.id}` : '/servicos'} className="group flex min-w-0 flex-col items-center text-center">
+            <div className="aspect-square w-full max-w-72 overflow-hidden rounded-full border-8 border-white shadow-sm md:max-w-80">
+              <Photo src={category.imageUrl} alt={category.name} label={category.name} className="h-full w-full transition-transform duration-500 group-hover:scale-105"/>
+            </div>
+            <h3 className="mt-6 max-w-xs text-lg font-medium text-[#795A37] underline underline-offset-4 md:text-xl">{category.name}</h3>
+          </Link>;
         })}
       </div>
-      <div className="mt-10 text-center"><Button asChild variant="outline"><Link to="/servicos">Explorar todos os serviços</Link></Button></div>
+      <div className="mt-12 text-center"><Button asChild variant="outline"><Link to="/servicos">Ver todos os serviços</Link></Button></div>
     </section>
   );
+}
+
+function PopularServices() {
+  const [services,setServices]=useState<Service[]>([]);
+  useEffect(()=>{
+    let active=true;
+    getPopularServices().then(items=>{if(active)setServices(items);}).catch(()=>{if(active)setServices([]);});
+    return()=>{active=false;};
+  },[]);
+  // A popularidade vem de reservas reais; não preencher a grelha com um ranking fictício.
+  if(!services.length)return null;
+  return <section id="mais-reservados" className="bg-white px-6 py-16 md:py-24" aria-labelledby="popular-title">
+    <SectionTitle overline="OS SERVIÇOS" id="popular-title">Mais Marcados</SectionTitle>
+    <div className="flex w-full items-center gap-2 sm:gap-4">
+      <button type="button" className="popular-services-prev flex h-10 w-8 shrink-0 items-center justify-center text-[#93714B] transition-colors hover:text-[#795A37] disabled:cursor-default disabled:opacity-30" aria-label="Serviços anteriores"><ChevronLeft size={26} strokeWidth={1.5}/></button>
+      <Swiper modules={[Navigation,A11y]} navigation={{prevEl:'.popular-services-prev',nextEl:'.popular-services-next'}}
+        slidesPerView={1} spaceBetween={24} breakpoints={{640:{slidesPerView:2},1024:{slidesPerView:2.5}}}
+        watchOverflow a11y={{prevSlideMessage:'Serviços anteriores',nextSlideMessage:'Serviços seguintes',slideLabelMessage:'Serviço {{index}} de {{slidesLength}}'}}
+        className="popular-services-carousel min-w-0 flex-1">
+        {services.map(service=><SwiperSlide key={service.id}>
+          <article className="flex min-w-0 flex-col items-center text-center">
+            <Link to={`/reservar?servico=${service.id}`} aria-label={`Ver ${service.name}`} className="block w-full max-w-56">
+              <Photo src={service.imageUrl} alt={service.name} label={service.name} className="aspect-square w-full"/>
+            </Link>
+            <div className="flex w-full max-w-56 flex-col items-center pt-5">
+              <h3 className="text-base font-medium text-[#795A37]">{service.name}</h3>
+              {service.description&&<p className="mt-2 line-clamp-2 text-sm font-light leading-6 text-muted-foreground">{service.description}</p>}
+              <Button asChild className="mt-5 w-full bg-[#93714B] text-white hover:bg-[#795A37]"><Link to={`/reservar?servico=${service.id}`} aria-label={`Reservar ${service.name}`}>Reservar</Link></Button>
+            </div>
+          </article>
+        </SwiperSlide>)}
+      </Swiper>
+      <button type="button" className="popular-services-next flex h-10 w-8 shrink-0 items-center justify-center text-[#93714B] transition-colors hover:text-[#795A37] disabled:cursor-default disabled:opacity-30" aria-label="Serviços seguintes"><ChevronRight size={26} strokeWidth={1.5}/></button>
+    </div>
+  </section>;
 }
 
 const bounceTransforms = [
@@ -144,7 +170,7 @@ function Contacts() {
   const label = 'mb-2 flex items-center gap-3 text-xs font-semibold tracking-[0.2em] text-gold-deep';
 
   return (
-    <section id="contactos" className="px-4 py-16 md:py-24" aria-labelledby="contactos-title">
+    <section id="contactos" className="bg-white px-4 py-16 md:py-24" aria-labelledby="contactos-title">
       <SectionTitle overline="FALE CONNOSCO" id="contactos-title">
         Contactos
       </SectionTitle>
@@ -260,9 +286,10 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <Intro />
       <Services />
+      <Intro />
       <CampaignsPreview />
+      <PopularServices />
       <Space />
       <Contacts />
     </>

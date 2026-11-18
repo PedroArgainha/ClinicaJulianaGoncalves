@@ -1,6 +1,10 @@
 package com.clinica.booking.security;
 
 import com.clinica.booking.config.AppProperties;
+import com.clinica.booking.repo.StaffRepository;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import java.util.List;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
@@ -20,26 +24,36 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName("roles");
-        authorities.setAuthorityPrefix("ROLE_");
+    SecurityFilterChain filterChain(HttpSecurity http, StaffRepository staff) throws Exception {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            try {
+                var account = staff.findById(Long.valueOf(jwt.getSubject()))
+                        .orElseThrow(() -> new InvalidBearerTokenException("Sessão inválida."));
+                Number version = jwt.getClaim("version");
+                int tokenVersion = version == null ? 0 : version.intValue();
+                if (!account.isActive() || tokenVersion != account.getTokenVersion()) {
+                    throw new InvalidBearerTokenException("O acesso foi removido ou as credenciais foram alteradas.");
+                }
+                // O papel atual da conta é a fonte de verdade, não um valor enviado pelo cliente.
+                return List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name()));
+            } catch (NumberFormatException e) {
+                throw new InvalidBearerTokenException("Sessão inválida.");
+            }
+        });
 
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/services", "/api/services/**", "/api/categories", "/api/campaigns").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/services", "/api/services/**", "/api/categories", "/api/campaigns", "/api/images/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/bookings").permitAll()
                         .requestMatchers("/api/owner/**").hasRole("OWNER")
                         .requestMatchers("/api/staff/**").authenticated()

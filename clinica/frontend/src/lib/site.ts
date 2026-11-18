@@ -30,6 +30,11 @@ export const site = {
   images: {
     logo: '/images/logo.png',
     banner: '/images/banner.jpg',
+    // Banners do projeto Sofia, reutilizados como referência visual da abertura.
+    homeBanners: [
+      {src:'/images/banners/sofia-banner-1.jpg',alt:'Beauty Bar by Sofia Dias — maquilhagem'},
+      {src:'/images/banners/sofia-banner-2.jpg',alt:'Beauty Bar by Sofia Dias — cuidados de beleza'},
+    ],
     owner: '/images/juliana.jpg',
     space: [
       { src: '/images/espaco-1.jpg', label: 'Sala de tratamento' },

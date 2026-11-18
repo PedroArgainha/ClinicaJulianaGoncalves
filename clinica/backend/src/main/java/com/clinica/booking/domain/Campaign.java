@@ -2,12 +2,18 @@ package com.clinica.booking.domain;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "campaigns")
 public class Campaign {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+    @Column(name = "internal_name", nullable = false, length = 160) private String internalName;
     @Column(nullable = false, length = 160) private String title;
+    @OneToMany(mappedBy = "campaign", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    private List<CampaignOffer> offers = new ArrayList<>();
     @Column(length = 2000) private String description;
     @Column(name = "image_url", length = 500) private String imageUrl;
     @Column(name = "image_alt", length = 200) private String imageAlt;
@@ -19,6 +25,8 @@ public class Campaign {
     @Column(nullable = false) private boolean active;
     @Column(name = "sort_order", nullable = false) private int sortOrder;
     public Long getId(){return id;}
+    public String getInternalName(){return internalName;} public void setInternalName(String v){internalName=v;}
+    public List<CampaignOffer> getOffers(){return offers;}
     public String getTitle(){return title;} public void setTitle(String v){title=v;}
     public String getDescription(){return description;} public void setDescription(String v){description=v;}
     public String getImageUrl(){return imageUrl;} public void setImageUrl(String v){imageUrl=v;}
