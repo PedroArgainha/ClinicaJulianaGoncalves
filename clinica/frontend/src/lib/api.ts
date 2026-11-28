@@ -1,3 +1,4 @@
+import {requestSecurityCheck} from './security-check';
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -14,6 +15,9 @@ export type Category = {
 };
 
 export type Service = {
+  navigationCategory?: string | null;
+  subcategory?: string | null;
+  requiresContact?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -27,6 +31,7 @@ export type Service = {
 
 export type Day = { date: string; free: number };
 export type Slot = { startsAt: string; label: string };
+export type SlotAvailability = Slot & {available: boolean; reason: 'BUSY' | 'UNAVAILABLE' | null};
 
 export type BookingRequest = {
   treatmentId: number;
@@ -37,11 +42,13 @@ export type BookingRequest = {
   reminderRequested: boolean;
   campaignOfferId?: number;
   expectedPriceCents?: number;
+  notes?: string;
 };
 
 export type BookingQuote = { originalPriceCents: number; priceCents: number; discountPercentage: number; campaignId: number | null; campaignOfferId: number | null; campaignTitle: string | null; promotionStartsOn: string | null; promotionEndsOn: string | null };
 
 export type BookingConfirmation = {
+  notes?: string | null;
   id: number;
   treatmentName: string;
   startsAt: string;
@@ -54,9 +61,13 @@ export type BookingConfirmation = {
 };
 
 export type Role = 'OWNER' | 'STAFF';
-export type LoginResult = { token: string; name: string; role: Role };
+export type Account = { id:number; name:string; role:Role };
+export type LoginResult = Account & {token:string};
+export type LoginAttempt = {challengeId:string;account?:never}|{account:Account;challengeId?:never};
 
 export type StaffBooking = {
+  createdAt?: string;
+  notes?: string | null;
   id: number;
   treatmentName: string;
   startsAt: string;
@@ -75,33 +86,41 @@ export type BookingStats = {
 };
 
 export type Window = { dayOfWeek: number; start: string; end: string };
-export type StaffMember = { id: number; name: string; email: string; role: Role; active: boolean };
+export type StaffMember = { id: number; name: string; email: string; role: Role; active: boolean; invitationPending:boolean };
 
 export type ClinicTimeWindow = { start: string; end: string };
 export type ClinicDayOverride = { date: string; windows: ClinicTimeWindow[] };
 export type ClinicEffectiveDay = ClinicDayOverride & { overridden: boolean };
 
 export type NewTreatment = {
+  navigationCategory?: string | null;
+  subcategory?: string | null;
+  requiresContact?: boolean;
   name: string;
   description: string;
   durationMinutes: number;
   priceCents: number;
   staffIds: number[];
-  categoryId: number;
+  categoryId: number | null;
   imageUrl: string;
 };
 
 type Options = { method?: string; body?: unknown; token?: string };
 
-async function request<T>(path: string, { method = 'GET', body, token }: Options = {}): Promise<T> {
+let csrfPromise:Promise<string>|null=null;
+export function csrfToken(){return csrfPromise??=fetch('/api/auth/csrf',{credentials:'same-origin',cache:'no-store'}).then(async res=>{if(!res.ok)throw new ApiError(res.status,'Não foi possível iniciar a ligação segura.');return (await res.json()).token as string;}).catch(error=>{csrfPromise=null;throw error;});}
+async function request<T>(path: string, options: Options = {}, retried=false, csrfRetried=false): Promise<T> {
+  const {method='GET',body}=options;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (!['GET','HEAD','OPTIONS'].includes(method)) headers['X-XSRF-TOKEN']=await csrfToken();
 
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       method,
+      credentials:'same-origin',
+      cache:'no-store',
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
@@ -115,6 +134,9 @@ async function request<T>(path: string, { method = 'GET', body, token }: Options
   } catch {
     // resposta sem corpo (204 ou 200 vazio)
   }
+  if(res.status===403&&(data as {code?:string}|null)?.code==='CSRF_INVALID'&&!csrfRetried){csrfPromise=null;return request<T>(path,options,retried,true);}
+  if(res.ok&&path.startsWith('/auth/')&&method!=='GET')csrfPromise=null;
+  if(res.status===428&&!retried){await requestSecurityCheck();return request<T>(path,options,true);}
   if (!res.ok) {
     const message = (data as { message?: string } | null)?.message;
     throw new ApiError(res.status, message || 'Algo correu mal. Tente de novo daqui a pouco.');
@@ -129,6 +151,7 @@ export const getPopularServices = () => request<Service[]>('/services/popular');
 export const getDays = (id: number, from: string, days = 21) =>
   request<Day[]>(`/services/${id}/days?from=${from}&days=${days}`);
 export const getSlots = (id: number, date: string) => request<Slot[]>(`/services/${id}/slots?date=${date}`);
+export const getSlotAvailability = (id: number, date: string) => request<SlotAvailability[]>(`/services/${id}/availability?date=${date}`);
 export const getBookingQuote = (id: number, offerId?: number | null, date?: string | null) => {
   const query = new URLSearchParams();
   if (offerId) query.set('campaignOfferId', String(offerId));
@@ -140,10 +163,27 @@ export const createBooking = (payload: BookingRequest) =>
 
 // Colaboradoras
 export const login = (email: string, password: string) =>
-  request<LoginResult>('/auth/login', { method: 'POST', body: { email, password } });
+  request<LoginAttempt>('/auth/login', { method: 'POST', body: { email, password } });
+export const currentAccount=()=>request<Account>('/auth/me');
+export const logout=()=>request<void>('/auth/logout',{method:'POST'});
+export const verifyLogin=(challengeId:string,code:string,rememberDevice:boolean)=>request<{account:Account}>('/auth/verify',{method:'POST',body:{challengeId,code,rememberDevice}});
+export const resendCode=(challengeId:string)=>request<void>('/auth/resend',{method:'POST',body:{challengeId}});
+export const recoverAccess=(email:string)=>request<{message:string}>('/auth/recover',{method:'POST',body:{email}});
+export const setAccessPassword=(token:string,password:string,invitation:boolean)=>request<void>('/auth/set-password',{method:'POST',body:{token,password,invitation}});
+export const startSecurityCheck=()=>request<{challengeId:string}>('/auth/step-up',{method:'POST'});
+export const verifySecurityCheck=(challengeId:string,code:string)=>request<void>('/auth/step-up/verify',{method:'POST',body:{challengeId,code}});
+export const revokeAllSessions=()=>request<void>('/auth/revoke-all',{method:'POST'});
+export const resendInvitation=(id:number)=>request<void>(`/owner/staff/${id}/invitation`,{method:'POST'});
+export const revokeStaffSessions=(id:number)=>request<void>(`/owner/staff/${id}/revoke`,{method:'POST'});
 export const getMyBookings = (token: string) => request<StaffBooking[]>('/staff/me/bookings', { token });
 export const getBookingsRange = (token: string, from: string, to: string) =>
   request<StaffBooking[]>(`/staff/me/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { token });
+export type BookingPage = {items: StaffBooking[];page:number;size:number;hasNext:boolean;hasPrevious:boolean;asOf:string};
+export const getReservationsPage = (token:string, options:{from:string;to:string;page:number;order:'asc'|'desc';search:string;asOf?:string}) => {
+  const query=new URLSearchParams({from:options.from,to:options.to,page:String(options.page),size:'20',order:options.order,search:options.search});
+  if(options.asOf)query.set('asOf',options.asOf);
+  return request<BookingPage>(`/staff/me/bookings/page?${query}`,{token});
+};
 export const getNewBookingCount = (token: string, since?: string) =>
   request<NewBookingCount>(`/staff/me/bookings/new-count${since ? `?since=${encodeURIComponent(since)}` : ''}`, { token });
 export const getBookingStats = (token: string) => request<BookingStats>('/staff/me/bookings/stats', { token });
@@ -166,9 +206,9 @@ export const resetClinicOverride = (token: string, date: string) =>
 
 // Dona
 export const getStaff = (token: string) => request<StaffMember[]>('/owner/staff', { token });
-export const addStaff = (token: string, body: { name: string; email: string; password: string }) =>
+export const addStaff = (token: string, body: { name: string; email: string }) =>
   request<StaffMember>('/owner/staff', { method: 'POST', body, token });
-export type StaffUpdate = { name?: string; email?: string; password?: string; active?: boolean };
+export type StaffUpdate = { name?: string; email?: string; active?: boolean };
 export const updateStaff = (token: string, id: number, body: StaffUpdate) =>
   request<StaffMember>(`/owner/staff/${id}`, { method: 'PATCH', body, token });
 export const getAllTreatments = (token: string) => request<Service[]>('/owner/treatments', { token });
@@ -195,7 +235,7 @@ export const setCampaignActive = (token: string, id: number, active: boolean) =>
 export async function uploadImage(token: string, file: File): Promise<string> {
   const form = new FormData(); form.append('file', file);
   let response: Response;
-  try { response = await fetch('/api/owner/images', {method:'POST', headers:{Authorization:`Bearer ${token}`}, body:form}); }
+  try { response = await fetch('/api/owner/images', {method:'POST', credentials:'same-origin',headers:{'X-XSRF-TOKEN':await csrfToken()}, body:form}); }
   catch { throw new ApiError(0, 'Não foi possível carregar a imagem. Verifique a ligação e tente novamente.'); }
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, data?.message || 'Não foi possível guardar a imagem.');

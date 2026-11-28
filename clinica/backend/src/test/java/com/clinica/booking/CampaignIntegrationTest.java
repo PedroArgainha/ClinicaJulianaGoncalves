@@ -28,6 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.*;
 import org.springframework.transaction.annotation.*;
 
+@org.springframework.context.annotation.Import(AuthTestSupport.Config.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -43,8 +44,7 @@ class CampaignIntegrationTest {
     @BeforeEach void time() { when(clock.instant()).thenReturn(Instant.parse("2027-07-02T10:00:00Z")); }
     private JsonNode body(ResultActions result) throws Exception {return json.readTree(result.andReturn().getResponse().getContentAsString());}
     private String login(String email,String password) throws Exception {
-        return body(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("email",email,"password",password))))
-                .andExpect(status().isOk())).get("token").asText();
+        return AuthTestSupport.login(mvc,json,email,password);
     }
     private String owner() throws Exception {return login("dona@teste.local","palavra-passe-teste");}
     private List<Long> ids() throws Exception {
@@ -60,7 +60,7 @@ class CampaignIntegrationTest {
         data.put("offers",offers);return data;
     }
     private ResultActions create(String token,Map<String,Object> payload) throws Exception {
-        return mvc.perform(post("/api/owner/campaigns").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(payload)));
+        return mvc.perform(post("/api/owner/campaigns").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token)).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(payload)));
     }
     private JsonNode current() throws Exception {return body(mvc.perform(get("/api/campaigns")).andExpect(status().isOk()));}
 
@@ -70,7 +70,7 @@ class CampaignIntegrationTest {
         em.flush();em.clear();
         assertEquals(selected,campaigns.findById(id).orElseThrow().getOffers().stream().map(o->o.getTreatment().getId()).toList());
         List<Long> reversed=List.of(selected.get(2),selected.get(0),selected.get(1));
-        mvc.perform(put("/api/owner/campaigns/{id}",id).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/owner/campaigns/{id}",id).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(payload("Ordem nova","2027-07-01","2027-07-03",true,reversed)))).andExpect(status().isOk());
         em.flush();em.clear();
         JsonNode published=current().get(0);
@@ -97,20 +97,24 @@ class CampaignIntegrationTest {
         create(owner,payload("Futura","2027-07-11","2027-07-20",true,offers)).andExpect(status().isCreated());
         create(owner,payload("Sobreposta","2027-07-10","2027-07-11",true,offers)).andExpect(status().isConflict());
         long draft=body(create(owner,payload("Rascunho","2027-07-05","2027-07-06",false,offers)).andExpect(status().isCreated())).get("id").asLong();
-        mvc.perform(patch("/api/owner/campaigns/{id}",draft).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isConflict());
-        mvc.perform(patch("/api/owner/campaigns/{id}",first).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/owner/campaigns/{id}",draft).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isConflict());
+        mvc.perform(patch("/api/owner/campaigns/{id}",first).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isOk());
         assertEquals(1,current().size());
     }
 
     @Test void validatesPublicationAndOwnerPermissions() throws Exception {
         String owner=owner(),staff=login("ines@clinica.local","demo12345");List<Long> selected=ids();
         mvc.perform(get("/api/owner/campaigns")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/owner/campaigns").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/owner/campaigns").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",staff))).andExpect(status().isForbidden());
         create(staff,payload("Proibida","2027-07-01","2027-07-02",true,selected.subList(0,1))).andExpect(status().isForbidden());
         Map<String,Object> draft=payload("Sem banner",null,null,false,selected.subList(0,1));draft.put("imageUrl","");
         long id=body(create(owner,draft).andExpect(status().isCreated())).get("id").asLong();
-        mvc.perform(patch("/api/owner/campaigns/{id}",id).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isBadRequest());
-        var missing=payload("Sem banner","2027-07-01","2027-07-02",true,selected.subList(0,1));missing.put("imageUrl","");create(owner,missing).andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/owner/campaigns/{id}",id).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isBadRequest());
+        var missing=payload("Sem banner","2027-07-01","2027-07-02",true,selected.subList(0,1));missing.put("imageUrl","");
+        long withoutImage=body(create(owner,missing).andExpect(status().isCreated())).get("id").asLong();
+        assertEquals(withoutImage,current().get(0).get("id").asLong());
+        mvc.perform(patch("/api/owner/campaigns/{id}",withoutImage).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/owner/campaigns/{id}",withoutImage).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}")).andExpect(status().isOk());
         create(owner,payload("Sem ofertas","2027-07-01","2027-07-02",true,List.of())).andExpect(status().isBadRequest());
         create(owner,payload("Quatro","2027-07-01","2027-07-02",false,selected)).andExpect(status().isBadRequest());
         create(owner,payload("Repetidas","2027-07-01","2027-07-02",false,List.of(selected.get(0),selected.get(0)))).andExpect(status().isBadRequest());
@@ -123,10 +127,10 @@ class CampaignIntegrationTest {
         String owner=owner();List<Long> selected=ids().subList(0,2);
         long id=body(create(owner,payload("Conservar","2027-07-01","2027-07-02",true,selected)).andExpect(status().isCreated())).get("id").asLong();
         Booking booking=new Booking();booking.setTreatment(treatments.findById(selected.get(0)).orElseThrow());booking.setStartsAt(Instant.now().plusSeconds(86400));booking.setEndsAt(booking.getStartsAt().plusSeconds(1800));booking.setCustomerName("Reserva existente");booking.setCustomerPhone("912345678");bookings.saveAndFlush(booking);
-        mvc.perform(patch("/api/owner/treatments/{id}",selected.get(0)).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/owner/treatments/{id}",selected.get(0)).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}")).andExpect(status().isOk());
         assertEquals(1,current().get(0).get("offers").size());
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("treatmentId",selected.get(0),"startsAt",Instant.now().plusSeconds(86400).toString(),"customerName","Teste","customerPhone","912345678")))).andExpect(status().isNotFound());
-        mvc.perform(patch("/api/owner/campaigns/{id}",id).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/owner/campaigns/{id}",id).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}")).andExpect(status().isOk());
         assertTrue(current().isEmpty());assertEquals(BookingStatus.CONFIRMED,bookings.findById(booking.getId()).orElseThrow().getStatus());assertTrue(treatments.findById(selected.get(1)).orElseThrow().isActive());
     }
 
@@ -135,11 +139,11 @@ class CampaignIntegrationTest {
         var output=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(2,2,BufferedImage.TYPE_INT_RGB),"png",output);byte[] png=output.toByteArray();
         MockMultipartFile file=new MockMultipartFile("file","banner.png","image/png",png);
         mvc.perform(multipart("/api/owner/images").file(file)).andExpect(status().isUnauthorized());
-        mvc.perform(multipart("/api/owner/images").file(file).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
-        String url=body(mvc.perform(multipart("/api/owner/images").file(file).header("Authorization","Bearer "+owner)).andExpect(status().isCreated())).get("url").asText();
+        mvc.perform(multipart("/api/owner/images").file(file).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",staff))).andExpect(status().isForbidden());
+        String url=body(mvc.perform(multipart("/api/owner/images").file(file).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isCreated())).get("url").asText();
         assertArrayEquals(png,mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
-        mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","fake.png","image/png","<svg></svg>".getBytes())).header("Authorization","Bearer "+owner)).andExpect(status().isBadRequest());
-        mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","large.png","image/png",new byte[8*1024*1024+1])).header("Authorization","Bearer "+owner)).andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","fake.png","image/png","<svg></svg>".getBytes())).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","large.png","image/png",new byte[8*1024*1024+1])).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isBadRequest());
         var payload=payload("Carregada","2027-07-01","2027-07-03",true,ids().subList(0,1));payload.put("imageUrl",url);create(owner,payload).andExpect(status().isCreated());assertEquals(url,current().get(0).get("imageUrl").asText());
     }
 
@@ -168,13 +172,16 @@ class CampaignIntegrationTest {
         assertEquals(5500,body(mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(regular))).andExpect(status().isCreated())).get("priceCents").asInt());
         service.setPriceCents(7000);em.flush();
         data.put("offers",List.of(Map.of("treatmentId",serviceId,"discountPercentage",25,"displayOrder",0)));
-        mvc.perform(put("/api/owner/campaigns/{id}",campaignId).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(data))).andExpect(status().isOk());
+        mvc.perform(put("/api/owner/campaigns/{id}",campaignId).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(data))).andExpect(status().isOk());
         em.flush();em.clear();
         var saved=bookings.findById(bookingId).orElseThrow();assertEquals(4675,saved.getPriceCents());assertEquals(5500,saved.getOriginalPriceCents());assertEquals(0,saved.getDiscountPercentage().compareTo(new java.math.BigDecimal("15")));
-        mvc.perform(put("/api/staff/me/bookings/{id}",bookingId).header("Authorization","Bearer "+owner).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("treatmentId",serviceId,"startsAt","2027-07-02T09:00:00Z","customerName","Nome corrigido","customerPhone","912345678")))).andExpect(status().isNoContent());
+        mvc.perform(put("/api/staff/me/bookings/{id}",bookingId).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("treatmentId",serviceId,"startsAt","2027-07-02T09:00:00Z","customerName","Nome corrigido","customerPhone","912345678")))).andExpect(status().isBadRequest());
+        assertEquals("Cliente da campanha",bookings.findById(bookingId).orElseThrow().getCustomerName());
+        mvc.perform(put("/api/staff/me/bookings/{id}",bookingId).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("treatmentId",serviceId,"startsAt","2027-07-02T09:00:00Z","customerName","Cliente da campanha","customerPhone","912345678")))).andExpect(status().isNoContent());
         assertEquals(4675,bookings.findById(bookingId).orElseThrow().getPriceCents());
-        mvc.perform(delete("/api/owner/campaigns/{id}",campaignId).header("Authorization","Bearer "+owner)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/owner/campaigns/{id}",campaignId).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isNoContent());
         em.flush();em.clear();assertEquals(4675,bookings.findById(bookingId).orElseThrow().getPriceCents());
     }
 

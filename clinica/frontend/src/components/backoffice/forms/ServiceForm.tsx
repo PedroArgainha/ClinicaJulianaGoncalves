@@ -2,13 +2,17 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { Scissors, FileText, Clock, Tag } from 'lucide-react';
 import ImageUpload from './ImageUpload';
 import type { Category, StaffMember } from '@/lib/api';
+import {treatmentAreas} from '@/lib/treatment-navigation';
 
 export type ServiceFormValues = {
+  navigationCategory: string|null;
+  subcategory: string|null;
+  requiresContact: boolean;
   name: string;
   description: string;
   durationMinutes: number;
   priceCents: number;
-  categoryId: number;
+  categoryId: number|null;
   staffIds: number[];
   imageUrl: string;
 };
@@ -36,14 +40,20 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
   const [staffIds, setStaffIds] = useState<number[]>(initialData?.staffIds ?? []);
   const initiallyAssigned = initialData?.staffIds ?? [];
   const [imageUrl, setImageUrl] = useState(initialData?.imageUrl ?? '');
+  const [navigationCategory,setNavigationCategory]=useState(initialData?.navigationCategory??'');
+  const [subcategory,setSubcategory]=useState(initialData?.subcategory??'');
+  const [requiresContact,setRequiresContact]=useState(initialData?.requiresContact??false);
   const [imageUploading, setImageUploading] = useState(false);
 
   const values: ServiceFormValues = {
+    navigationCategory:navigationCategory||null,
+    subcategory:subcategory||null,
+    requiresContact,
     name: name.trim(),
     description: description.trim(),
     durationMinutes: Number(durationMinutes),
     priceCents: Math.round(Number(price || 0) * 100),
-    categoryId: Number(categoryId),
+    categoryId: Number(categoryId)||null,
     staffIds,
     imageUrl: imageUrl.trim(),
   };
@@ -52,12 +62,12 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
     submit: async () => {
       if (imageUploading) throw new Error('Aguarde pelo carregamento da imagem.');
       if (
-        !values.name || !values.categoryId ||
+        !values.name || (!values.categoryId&&!values.navigationCategory) ||
         !Number.isFinite(values.priceCents) || values.priceCents < 0 ||
         !Number.isInteger(values.durationMinutes) ||
         values.durationMinutes < 15 || values.durationMinutes > 480
       ) {
-        throw new Error('Preencha nome, categoria, duração (15–480 min) e preço válido.');
+        throw new Error('Preencha nome, categoria ou área no site, duração (15–480 min) e preço válido.');
       }
       if (staffIds.length === 0) {
         throw new Error('Selecione pelo menos uma colaboradora habilitada.');
@@ -70,7 +80,7 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
     onChange?.(values);
     // Conservar o contrato onChange existente; a função recebida deve ser estável.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, description, durationMinutes, price, categoryId, staffIds, imageUrl]);
+  }, [name, description, durationMinutes, price, categoryId, staffIds, imageUrl, navigationCategory, subcategory, requiresContact]);
 
   return (
     <div className="space-y-6 pb-6">
@@ -107,7 +117,7 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
         </div>
       </div>
 
-      <div className="space-y-2">
+      {categories.length>0&&<div className="space-y-2">
         <label className={labelClass}>Categoria</label>
         <div className="relative">
           <Tag size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
@@ -116,7 +126,11 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-      </div>
+      </div>}
+
+      <div className="space-y-2"><label className={labelClass} htmlFor="service-public-area">Área no site</label><select id="service-public-area" className={inputClass} value={navigationCategory} onChange={e=>{setNavigationCategory(e.target.value);if(e.target.value!=='estetica-avancada')setSubcategory('');}} disabled={isReadOnly}><option value="">Usar a categoria atual</option>{treatmentAreas.map(area=><option key={area.key} value={area.key}>{area.name}</option>)}</select></div>
+      {(navigationCategory==='estetica-avancada'||(!navigationCategory&&categories.find(c=>c.id===Number(categoryId))?.name==='Estética Avançada'))&&<div className="space-y-2"><label className={labelClass} htmlFor="service-subcategory">Grupo</label><select id="service-subcategory" className={inputClass} value={subcategory} onChange={e=>setSubcategory(e.target.value)} disabled={isReadOnly}><option value="">Sem grupo definido</option><option value="corpo">Tratamentos de corpo</option><option value="rosto">Tratamentos de rosto</option></select></div>}
+      <label className="flex items-start gap-3 text-sm text-neutral-600"><input type="checkbox" className="mt-1 accent-[#93714B]" checked={requiresContact} disabled={isReadOnly} onChange={e=>setRequiresContact(e.target.checked)}/><span>Requer contacto prévio<span className="mt-1 block text-xs text-neutral-500">Apresentar “Pedir informações” e impedir a reserva online.</span></span></label>
 
       <fieldset className="space-y-3 border border-neutral-200 p-3">
         <legend className={`${labelClass} px-1`}>Colaboradoras habilitadas</legend>

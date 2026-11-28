@@ -34,16 +34,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/owner")
 public class OwnerController {
 
-    public record StaffView(Long id, String name, String email, String role, boolean active) {
+    public record StaffView(Long id, String name, String email, String role, boolean active, boolean invitationPending) {
         static StaffView of(Staff s) {
-            return new StaffView(s.getId(), s.getName(), s.getEmail(), s.getRole().name(), s.isActive());
+            return new StaffView(s.getId(), s.getName(), s.getEmail(), s.getRole().name(), s.isActive(), s.isInvitationPending());
         }
     }
 
     public record NewStaff(
             @NotBlank(message = "Indique o nome.") @Size(max = 120) String name,
-            @NotBlank(message = "Indique o email.") @Email(message = "Indique um email válido.") @Size(max = 255) String email,
-            @NotBlank(message = "Indique a palavra-passe.") @Size(min = 8, max = 72, message = "A palavra-passe precisa de 8 a 72 caracteres.") String password) {}
+            @NotBlank(message = "Indique o email.") @Email(message = "Indique um email válido.") @Size(max = 255) String email) {}
 
     public record StaffUpdate(
             @Size(min = 1, max = 120) String name,
@@ -57,8 +56,11 @@ public class OwnerController {
             @Min(value = 15, message = "A duração mínima é 15 minutos.") @Max(value = 480, message = "A duração máxima é 8 horas.") int durationMinutes,
             @Min(value = 0, message = "O preço não pode ser negativo.") int priceCents,
             @NotNull(message = "Escolha as colaboradoras.") @Size(min=1) List<Long> staffIds,
-            @NotNull(message = "Escolha a categoria.") Long categoryId,
-            @Size(max = 500, message = "O endereço da foto é demasiado longo.") String imageUrl) {}
+            Long categoryId,
+            @Size(max = 500, message = "O endereço da foto é demasiado longo.") String imageUrl,
+            @jakarta.validation.constraints.Pattern(regexp="medicina-tradicional-chinesa|estetica-avancada|depilacao-laser|bronzeamento-natural|terapias-integrativas|spa") String navigationCategory,
+            @jakarta.validation.constraints.Pattern(regexp="corpo|rosto") String subcategory,
+            Boolean requiresContact) {}
 
     public record TreatmentPatch(@NotNull Boolean active) {}
 
@@ -86,12 +88,22 @@ public class OwnerController {
     @PostMapping("/staff")
     @ResponseStatus(HttpStatus.CREATED)
     public StaffView createStaff(@Valid @RequestBody NewStaff req) {
-        return StaffView.of(staffService.create(req.name(), req.email(), req.password(), Role.STAFF));
+        return StaffView.of(staffService.invite(req.name(), req.email()));
     }
 
     @PatchMapping("/staff/{id}")
     public StaffView updateStaff(@PathVariable Long id, @Valid @RequestBody StaffUpdate req) {
         return StaffView.of(staffService.updateCollaborator(id, req.name(), req.email(), req.password(), req.active()));
+    }
+
+    @PostMapping("/staff/{id}/invitation")
+    public void resendInvitation(@PathVariable Long id){staffService.resendInvitation(id);}
+
+    @PostMapping("/staff/{id}/revoke")
+    public void revokeSessions(@PathVariable Long id){
+        var account=staff.findById(id).orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Conta não encontrada."));
+        if(account.getRole()!=Role.STAFF)throw new ApiException(HttpStatus.FORBIDDEN,"A conta da proprietária está protegida.");
+        staffService.revokeAccessSessions(id);
     }
 
     @GetMapping("/treatments")
@@ -108,8 +120,7 @@ public class OwnerController {
         List<Staff> therapists = staff.findAllById(req.staffIds());
         if(therapists.size()!=new java.util.HashSet<>(req.staffIds()).size() || therapists.stream().anyMatch(x -> !x.isActive()))
             throw new ApiException(HttpStatus.BAD_REQUEST,"Colaboradoras inválidas.");
-        Category category = categories.findById(req.categoryId())
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Categoria não encontrada."));
+        Category category = categoryFor(req);
         Treatment t = new Treatment();
         t.setName(req.name().trim());
         t.setDescription(req.description() == null ? null : req.description().trim());
@@ -119,6 +130,9 @@ public class OwnerController {
         t.getQualifiedStaff().addAll(therapists);
         t.setCategory(category);
         t.setImageUrl(cleanImageUrl(req.imageUrl()));
+        t.setNavigationCategory(req.navigationCategory());
+        t.setSubcategory(req.subcategory());
+        t.setRequiresContact(Boolean.TRUE.equals(req.requiresContact()));
         return TreatmentView.forOwner(treatments.save(t));
     }
 
@@ -131,14 +145,16 @@ public class OwnerController {
         List<Staff> therapists = staff.findAllById(req.staffIds());
         if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size() || therapists.stream().anyMatch(x -> !x.isActive() && !t.getQualifiedStaff().contains(x)))
             throw new ApiException(HttpStatus.BAD_REQUEST, "Colaboradoras inválidas.");
-        Category category = categories.findById(req.categoryId())
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Categoria não encontrada."));
+        Category category = categoryFor(req);
         t.setName(req.name().trim());
         t.setDescription(req.description() == null ? null : req.description().trim());
         t.setDurationMinutes(req.durationMinutes());
         t.setPriceCents(req.priceCents());
         t.setCategory(category);
         t.setImageUrl(cleanImageUrl(req.imageUrl()));
+        t.setNavigationCategory(req.navigationCategory());
+        t.setSubcategory(req.subcategory());
+        t.setRequiresContact(Boolean.TRUE.equals(req.requiresContact()));
         t.setStaff(therapists.get(0)); // legado: não atribui colaboradora à reserva
         t.getQualifiedStaff().clear();
         t.getQualifiedStaff().addAll(therapists);
@@ -153,6 +169,12 @@ public class OwnerController {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
         t.setActive(patch.active());
         return TreatmentView.forOwner(t);
+    }
+
+    private Category categoryFor(NewTreatment req){
+        if(req.categoryId()!=null)return categories.findById(req.categoryId()).orElseThrow(()->new ApiException(HttpStatus.BAD_REQUEST,"Categoria não encontrada."));
+        if(req.navigationCategory()==null)throw new ApiException(HttpStatus.BAD_REQUEST,"Escolha uma categoria ou uma área no site.");
+        return null;
     }
 
     private static String cleanImageUrl(String raw) {

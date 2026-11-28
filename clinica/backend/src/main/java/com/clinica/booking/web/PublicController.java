@@ -47,12 +47,12 @@ public class PublicController {
             List<Long> staffIds,
             boolean active,
             Long categoryId,
-            String imageUrl) {
+            String imageUrl, String navigationCategory, String subcategory, boolean requiresContact) {
 
         public static TreatmentView forOwner(Treatment t) {
             return new TreatmentView(t.getId(), t.getName(), t.getDescription(), t.getDurationMinutes(),
                     t.getPriceCents(), t.getQualifiedStaff().stream().map(com.clinica.booking.domain.Staff::getId).toList(),
-                    t.isActive(), t.getCategory() == null ? null : t.getCategory().getId(), t.getImageUrl());
+                    t.isActive(), t.getCategory() == null ? null : t.getCategory().getId(), t.getImageUrl(), t.getNavigationCategory(), t.getSubcategory(), t.isRequiresContact());
         }
 
         public static TreatmentView of(Treatment t) {
@@ -65,7 +65,7 @@ public class PublicController {
                     t.getQualifiedStaff().stream().filter(com.clinica.booking.domain.Staff::isActive).map(com.clinica.booking.domain.Staff::getId).toList(),
                     t.isActive(),
                     t.getCategory() == null ? null : t.getCategory().getId(),
-                    t.getImageUrl());
+                    t.getImageUrl(), t.getNavigationCategory(), t.getSubcategory(), t.isRequiresContact());
         }
     }
 
@@ -75,11 +75,12 @@ public class PublicController {
             @NotBlank(message = "Indique o seu nome.") @Size(max = 120, message = "O nome é demasiado longo.") String customerName,
             @Email(message = "Indique um email válido.") @Size(max = 200) String customerEmail,
             @Size(max = 40) String customerPhone,
-            boolean reminderRequested, Long campaignOfferId, @jakarta.validation.constraints.Min(0) Integer expectedPriceCents) {}
+            boolean reminderRequested, Long campaignOfferId, @jakarta.validation.constraints.Min(0) Integer expectedPriceCents,
+            @Size(max=2000, message="As notas podem ter até 2000 caracteres.") String notes) {}
 
     public record BookingConfirmation(
             Long id, String treatmentName, Instant startsAt, String customerEmail, String customerPhone,
-            Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle) {}
+            Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle, String notes) {}
 
     private final com.clinica.booking.repo.BookingRepository bookingRepository;
     private final TreatmentRepository treatments;
@@ -121,7 +122,7 @@ public class PublicController {
     @GetMapping("/services/popular")
     @Transactional(readOnly = true)
     public List<TreatmentView> popularServices() {
-        var available = treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().stream()
+        var available = treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().stream().filter(Treatment::isOnlineBookable)
                 .collect(java.util.stream.Collectors.toMap(Treatment::getId, t -> t));
         return bookingRepository.findMostBookedTreatmentIds(com.clinica.booking.domain.BookingStatus.CONFIRMED).stream()
                 .filter(available::containsKey).limit(9).map(id -> TreatmentView.of(available.get(id))).toList();
@@ -145,6 +146,13 @@ public class PublicController {
         return slots.freeSlots(activeTreatment(id), date);
     }
 
+    @GetMapping("/services/{id}/availability")
+    @Transactional(readOnly=true)
+    public List<SlotService.SlotAvailability> availability(@PathVariable Long id,
+            @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate date) {
+        return slots.slotAvailability(activeTreatment(id),date);
+    }
+
     @GetMapping("/services/{id}/quote")
     public com.clinica.booking.service.BookingPricingService.Quote quote(@PathVariable Long id,
             @RequestParam(required=false) Long campaignOfferId,
@@ -155,19 +163,19 @@ public class PublicController {
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.CREATED)
     public BookingConfirmation book(@Valid @RequestBody BookingRequest req) {
-        Booking b = bookings.book(req.treatmentId(), req.startsAt(), req.customerName(), req.customerEmail(), req.customerPhone(), req.reminderRequested(), req.campaignOfferId(), req.expectedPriceCents());
+        Booking b = bookings.book(req.treatmentId(), req.startsAt(), req.customerName(), req.customerEmail(), req.customerPhone(), req.reminderRequested(), req.campaignOfferId(), req.expectedPriceCents(), req.notes());
         return new BookingConfirmation(
                 b.getId(),
                 b.getTreatment().getName(),
                 b.getStartsAt(),
                 b.getCustomerEmail(),
-                b.getCustomerPhone(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle());
+                b.getCustomerPhone(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle(), b.getNotes());
     }
 
     private Treatment activeTreatment(Long id) {
         return treatments
                 .findWithStaffById(id)
-                .filter(t -> t.isActive() && t.getQualifiedStaff().stream().anyMatch(com.clinica.booking.domain.Staff::isActive))
+                .filter(t -> t.isOnlineBookable())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
     }
 }

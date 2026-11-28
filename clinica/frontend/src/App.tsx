@@ -8,8 +8,6 @@ import Book from '@/pages/Book';
 import Dashboard from '@/pages/Dashboard';
 import Services from '@/pages/Services';
 import Campaigns from '@/pages/Campaigns';
-import Space from '@/pages/Space';
-import Contacts from '@/pages/Contacts';
 import CampaignsAdmin from '@/pages/CampaignsAdmin';
 import ServicesSofiaAdmin from '@/components/backoffice/ServicesSofiaAdmin';
 import { OwnerOnly, Overview, Agenda, Reservations } from '@/pages/AdminPages';
@@ -17,6 +15,8 @@ import StaffAdmin from '@/pages/StaffAdmin';
 import ClinicHours from '@/pages/ClinicHours';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
+import ActivateAccess from '@/pages/ActivateAccess';
+import SecurityCheck from '@/components/SecurityCheck';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -49,18 +49,18 @@ export default function App() {
   const location = useLocation();
   return (
     <>
-      <ScrollManager />
+      <ScrollManager /><SecurityCheck/>
       {!location.pathname.startsWith('/painel') && <Header />}
       <main id="conteudo">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/servicos" element={<Services />} />
+          <Route path="/servicos/area/:area" element={<Services/>}/>
           <Route path="/servicos/categoria/:id" element={<Services categoryOnly />} />
           <Route path="/campanhas" element={<Campaigns />} />
-          <Route path="/espaco" element={<Space/>} />
-          <Route path="/contactos" element={<Contacts/>} />
           <Route path="/reservar" element={<Book />} />
           <Route path="/entrada" element={<Login />} />
+          <Route path="/ativar-acesso" element={<ActivateAccess/>}/>
           <Route path="/painel" element={<Dashboard />}>
             <Route index element={<Overview/>}/>
             <Route path="agenda" element={<Agenda/>}/>

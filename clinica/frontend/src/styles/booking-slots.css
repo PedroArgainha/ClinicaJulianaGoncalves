@@ -1,0 +1,17 @@
+/* Animar apenas composição; nunca a altura da grelha ou de cada horário. */
+.booking-slot-loading, .booking-slot-grid { min-height: 150px; }
+.booking-slot-grid { align-content: start; }
+.booking-slot {
+  animation: booking-slot-reveal 360ms cubic-bezier(.22,.61,.36,1) both;
+  animation-delay: calc(var(--slot-row-mobile, 0) * 40ms);
+}
+@keyframes booking-slot-reveal {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media(min-width:640px) {
+  .booking-slot { animation-delay: calc(var(--slot-row-desktop, 0) * 40ms); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .booking-slot { animation: none; }
+}

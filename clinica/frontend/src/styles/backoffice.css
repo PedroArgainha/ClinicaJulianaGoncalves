@@ -95,3 +95,61 @@ body.backoffice [data-slot="dialog-title"] { font-family: var(--font-sans) !impo
 .backoffice-wrapper:has(.clinic-campaigns-admin) { height: auto; overflow: visible; }
 .backoffice-wrapper:has(.clinic-campaigns-admin) > .backoffice-content { overflow: visible; }
 @media(max-width:1023px) { .backoffice-wrapper:has(.clinic-campaigns-admin) { display: flex !important; } }
+
+/* Navegação móvel recolhível; as permissões dos links mantêm-se partilhadas. */
+.backoffice-mobile-header { display: none; }
+[role="dialog"].backoffice-mobile-drawer { position: fixed; inset: 0 auto 0 0; width: min(320px, calc(100vw - 32px)); max-width: none; height: 100dvh; max-height: 100dvh; transform: none; translate: none; display: flex; flex-direction: column; padding: 0; border: 0; overflow-y: auto; background: #FFFFFF; animation: backoffice-drawer-enter 200ms ease-out; }
+.backoffice-drawer-links { display: flex; flex: 1; flex-direction: column; gap: 16px; padding: 56px 0 24px; }
+@keyframes backoffice-drawer-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@media(max-width:1023px) {
+  .backoffice-wrapper.backoffice-responsive { display: flex !important; flex-direction: column; height: auto; min-height: 100dvh; overflow: visible; }
+  .backoffice-responsive > .backoffice-desktop-sidebar { display: none; }
+  .backoffice-mobile-header { position: sticky; top: 0; z-index: 30; display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; min-height: 60px; gap: 12px; padding: 10px 16px; background: #F5EFE6; border-bottom: 1px solid #E6D9CA; }
+  .backoffice-responsive > .backoffice-content { min-width: 0; padding: 16px; overflow: visible; }
+  .backoffice-wrapper.backoffice-responsive:has(.clinic-agenda) { height: 100dvh; min-height: 0; overflow: hidden; }
+  .backoffice-responsive > .backoffice-content:has(.clinic-agenda) { flex: 1; min-height: 0; overflow: hidden; }
+}
+@media(prefers-reduced-motion:reduce) { [role="dialog"].backoffice-mobile-drawer { animation: none; } }
+[role="dialog"].backoffice-mobile-drawer[data-state="closed"] { animation: backoffice-drawer-exit 180ms ease-in forwards; }
+@keyframes backoffice-drawer-exit { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media(prefers-reduced-motion:reduce) { [role="dialog"].backoffice-mobile-drawer[data-state] { animation: none; } }
+
+/* Evitar a largura mínima nativa dos campos de data, sobretudo no Safari móvel. */
+body.backoffice input[type="date"] { box-sizing: border-box; min-width: 0; max-width: 100%; }
+body.backoffice [role="dialog"] input[type="date"] { display: block; width: 100%; appearance: none; -webkit-appearance: none; }
+body.backoffice input[type="date"]::-webkit-date-and-time-value { min-width: 0; text-align: left; }
+@media(max-width:1023px) { .clinic-reservations label:has(> input[type="date"]) { min-width: 0; max-width: 100%; } }
+
+/* O botão do menu é simples e o header móvel acompanha o sentido do scroll. */
+.backoffice-menu-trigger { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; border: 0; background: transparent; color: #795A37; font-size: 13px; font-weight: 500; cursor: pointer; }
+.backoffice-mobile-actions { display: flex; align-items: center; }
+.clinic-reservations .clinic-table tbody tr.reservation-new, .clinic-reservations .clinic-table tbody tr.reservation-new:hover { background: #F5EFE6; }
+@media(max-width:1023px) {
+  .backoffice-mobile-header { height: 60px; min-height: 0; overflow: hidden; overflow-anchor: none; transition: transform 180ms ease; }
+  .backoffice-mobile-header[data-hidden="true"] { transform: translateY(-100%); pointer-events: none; }
+  .backoffice-mobile-header:has(:focus-visible) { transform: translateY(0); pointer-events: auto; }
+  .agenda-mobile-range { max-width: 49%; color: #795A37; font-size: 12px; font-weight: 500; line-height: 1.5; text-align: right; }
+}
+
+/* Uma altura estável evita saltos quando a barra do navegador móvel recolhe. */
+@media(max-width:1023px) {
+  .backoffice-wrapper.backoffice-responsive { min-height: 100svh; }
+  .backoffice-wrapper.backoffice-responsive:has(.clinic-agenda) { height: 100svh; }
+  .clinic-reservations .reservations-search { width: 100%; max-width: none; flex-basis: 100%; }
+  .clinic-reservations .clinic-control { font-size: 16px; }
+  .clinic-reservations .clinic-table-wrap { border: 0; box-shadow: none; overflow: visible; }
+  .clinic-reservations .clinic-table, .clinic-reservations .clinic-table tbody { display: block; width: 100%; min-width: 0; }
+  .clinic-reservations .clinic-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .clinic-reservations .clinic-table tbody { display: grid; gap: 10px; }
+  .clinic-reservations .clinic-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; padding: 14px; border: 1px solid #E6D9CA; background: white; }
+  .clinic-reservations .clinic-table td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+  .clinic-reservations .clinic-table td:nth-child(1) { grid-column: 1; color: #795A37; font-size: 12px; }
+  .clinic-reservations .clinic-table td:nth-child(2) { grid-column: 1; font-weight: 600; color: #302820; }
+  .clinic-reservations .clinic-table td:nth-child(3), .clinic-reservations .clinic-table td:nth-child(4) { grid-column: 1; }
+  .clinic-reservations .clinic-table td:nth-child(5) { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+  .clinic-reservations .reservation-actions { flex-direction: column; gap: 8px; }
+  .clinic-reservations .reservation-action { width: 40px; height: 40px; }
+}
+@media(prefers-reduced-motion:reduce) { .backoffice-mobile-header { transition: none; } }
+
+.backoffice-sidebar-link.backoffice-sign-out { font-weight: 400; color: #795A37; }

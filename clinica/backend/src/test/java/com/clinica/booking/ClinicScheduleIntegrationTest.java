@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+@org.springframework.context.annotation.Import(AuthTestSupport.Config.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -35,19 +36,9 @@ class ClinicScheduleIntegrationTest {
         return json.readTree(result.andReturn().getResponse().getContentAsString());
     }
 
-    private String ownerToken() throws Exception {
-        return body(mvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"dona@teste.local\",\"password\":\"palavra-passe-teste\"}"))
-                .andExpect(status().isOk())).get("token").asText();
-    }
+    private String ownerToken() throws Exception { return AuthTestSupport.login(mvc,json,"dona@teste.local","palavra-passe-teste"); }
 
-    private String staffToken() throws Exception {
-        return body(mvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"ines@clinica.local\",\"password\":\"demo12345\"}"))
-                .andExpect(status().isOk())).get("token").asText();
-    }
+    private String staffToken() throws Exception { return AuthTestSupport.login(mvc,json,"ines@clinica.local","demo12345"); }
 
     @Test
     void staffCanReadEffectiveScheduleButCannotManageIt() throws Exception {
@@ -57,18 +48,18 @@ class ClinicScheduleIntegrationTest {
                 .andExpect(status().isUnauthorized());
         String token = staffToken();
         JsonNode actual = body(mvc.perform(get("/api/staff/me/schedule/effective")
-                .header("Authorization", "Bearer " + token).param("from", from).param("to", to))
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token)).param("from", from).param("to", to))
                 .andExpect(status().isOk()));
         JsonNode expected = body(mvc.perform(get("/api/owner/schedule/effective")
-                .header("Authorization", "Bearer " + ownerToken()).param("from", from).param("to", to))
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken())).param("from", from).param("to", to))
                 .andExpect(status().isOk()));
         assertEquals(expected, actual);
         assertTrue(actual.get(0).get("windows").isEmpty());
         mvc.perform(get("/api/staff/me/schedule/effective")
-                .header("Authorization", "Bearer " + token).param("from", to).param("to", from))
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token)).param("from", to).param("to", from))
                 .andExpect(status().isBadRequest());
         mvc.perform(put("/api/owner/schedule/overrides")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token)).contentType(MediaType.APPLICATION_JSON)
                 .content("[{\"date\":\"2026-12-25\",\"windows\":[]}]"))
                 .andExpect(status().isForbidden());
     }
@@ -80,12 +71,12 @@ class ClinicScheduleIntegrationTest {
                 .param("from", "2026-12-25").param("to", "2026-12-25"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/owner/schedule/effective")
-                .header("Authorization", "Bearer " + staffToken())
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",staffToken()))
                 .param("from", "2026-12-25").param("to", "2026-12-25"))
                 .andExpect(status().isForbidden());
 
         JsonNode defaults = body(mvc.perform(get("/api/owner/schedule/effective")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .param("from", "2026-12-25").param("to", "2026-12-27"))
                 .andExpect(status().isOk()));
         assertEquals(3, defaults.size());
@@ -94,22 +85,22 @@ class ClinicScheduleIntegrationTest {
         assertTrue(defaults.get(2).get("windows").isEmpty());
 
         String sunday = "[{\"date\":\"2027-01-17\",\"windows\":[{\"start\":\"10:00\",\"end\":\"12:00\"}]}]";
-        mvc.perform(put("/api/owner/schedule/overrides").header("Authorization", "Bearer " + token)
+        mvc.perform(put("/api/owner/schedule/overrides").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON).content(sunday)).andExpect(status().isNoContent());
         JsonNode openedSunday = body(mvc.perform(get("/api/owner/schedule/effective")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .param("from", "2027-01-17").param("to", "2027-01-17"))
                 .andExpect(status().isOk()));
         assertTrue(openedSunday.get(0).get("overridden").asBoolean());
         assertEquals("10:00", openedSunday.get(0).get("windows").get(0).get("start").asText());
         mvc.perform(delete("/api/owner/schedule/overrides/{date}", "2027-01-17")
-                .header("Authorization", "Bearer " + token)).andExpect(status().isNoContent());
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))).andExpect(status().isNoContent());
 
         String overlapping = "[{\"date\":\"2027-01-18\",\"windows\":[{\"start\":\"10:00\",\"end\":\"13:00\"},{\"start\":\"12:00\",\"end\":\"14:00\"}]}]";
-        mvc.perform(put("/api/owner/schedule/overrides").header("Authorization", "Bearer " + token)
+        mvc.perform(put("/api/owner/schedule/overrides").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON).content(overlapping)).andExpect(status().isBadRequest());
 
-        JsonNode staff = body(mvc.perform(get("/api/owner/staff").header("Authorization", "Bearer " + token))
+        JsonNode staff = body(mvc.perform(get("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token)))
                 .andExpect(status().isOk()));
         JsonNode categories = body(mvc.perform(get("/api/categories")).andExpect(status().isOk()));
         assertTrue(staff.size() > 0);
@@ -122,7 +113,7 @@ class ClinicScheduleIntegrationTest {
                  "priceCents":0,"staffIds":[%d],"categoryId":%d,"imageUrl":""}
                 """.formatted(staffId, categoryId);
         long treatmentId = body(mvc.perform(post("/api/owner/treatments")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(treatmentBody))
                 .andExpect(status().isCreated())).get("id").asLong();
@@ -131,12 +122,12 @@ class ClinicScheduleIntegrationTest {
         LocalDate nextDate = date.plusDays(1);
         String exception = "[{\"date\":\"%s\",\"windows\":[{\"start\":\"11:00\",\"end\":\"13:00\"}]}]".formatted(date);
         mvc.perform(put("/api/owner/schedule/overrides")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(exception)).andExpect(status().isNoContent());
 
         JsonNode effective = body(mvc.perform(get("/api/owner/schedule/effective")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .param("from", date.toString()).param("to", date.toString()))
                 .andExpect(status().isOk()));
         assertTrue(effective.get(0).get("overridden").asBoolean());
@@ -163,18 +154,18 @@ class ClinicScheduleIntegrationTest {
         String batchClose = "[{\"date\":\"%s\",\"windows\":[]},{\"date\":\"%s\",\"windows\":[]}]"
                 .formatted(nextDate, date);
         mvc.perform(put("/api/owner/schedule/overrides")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(batchClose)).andExpect(status().isConflict());
 
         JsonNode afterFailedBatch = body(mvc.perform(get("/api/owner/schedule/effective")
-                .header("Authorization", "Bearer " + token)
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .param("from", date.toString()).param("to", nextDate.toString()))
                 .andExpect(status().isOk()));
         assertTrue(afterFailedBatch.get(0).get("overridden").asBoolean());
         assertFalse(afterFailedBatch.get(1).get("overridden").asBoolean());
 
         mvc.perform(delete("/api/owner/schedule/overrides/{date}", date)
-                .header("Authorization", "Bearer " + token)).andExpect(status().isNoContent());
+                .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))).andExpect(status().isNoContent());
     }
 }

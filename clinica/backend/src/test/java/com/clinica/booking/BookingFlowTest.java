@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+@org.springframework.context.annotation.Import(AuthTestSupport.Config.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -33,11 +34,7 @@ class BookingFlowTest {
     }
 
     private String login(String email, String password) throws Exception {
-        var r = mvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)))
-                .andExpect(status().isOk());
-        return body(r).get("token").asText();
+        return AuthTestSupport.login(mvc,json,email,password);
     }
 
     @Test
@@ -59,8 +56,18 @@ class BookingFlowTest {
 
         String req = "{\"treatmentId\":%d,\"startsAt\":\"%s\",\"customerName\":\"Ana Silva\",\"customerEmail\":\"ana@exemplo.pt\"}"
                 .formatted(id, startsAt);
-        long createdId = body(mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req))
-                .andExpect(status().isCreated())).get("id").asLong();
+        req=((com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(req)).put("notes","Prefiro uma sessão tranquila.").toString();
+        JsonNode confirmation=body(mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated()));
+        long createdId=confirmation.get("id").asLong();
+        assertEquals("Prefiro uma sessão tranquila.",confirmation.get("notes").asText());
+        String tooLong=((com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(req)).put("notes","x".repeat(2001)).toString();
+        mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(tooLong)).andExpect(status().isBadRequest());
+        JsonNode availability=body(mvc.perform(get("/api/services/%d/availability".formatted(id)).param("date",monday.toString())).andExpect(status().isOk()));
+        JsonNode occupied=java.util.stream.StreamSupport.stream(availability.spliterator(),false).filter(slot->slot.get("startsAt").asText().equals(startsAt)).findFirst().orElseThrow();
+        assertFalse(occupied.get("available").asBoolean());
+        assertEquals("BUSY",occupied.get("reason").asText());
+        assertFalse(availability.toString().contains("customerName"));
+        assertFalse(availability.toString().contains("Ana Silva"));
 
         // o mesmo horário já não está disponível
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req))
@@ -85,15 +92,16 @@ class BookingFlowTest {
         // A agenda é geral: a Inês e a proprietária veem a mesma reserva.
         String ines = login("ines@clinica.local", "demo12345");
         String dona = login("dona@teste.local", "palavra-passe-teste");
-        JsonNode inesBookings = body(mvc.perform(get("/api/staff/me/bookings").header("Authorization", "Bearer " + ines))
+        JsonNode inesBookings = body(mvc.perform(get("/api/staff/me/bookings").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ines)))
                 .andExpect(status().isOk()));
         assertTrue(java.util.stream.StreamSupport.stream(inesBookings.spliterator(), false)
                 .anyMatch(b -> b.get("id").asLong() == createdId));
-        JsonNode ownerBookings = body(mvc.perform(get("/api/staff/me/bookings").header("Authorization", "Bearer " + dona))
+        JsonNode ownerBookings = body(mvc.perform(get("/api/staff/me/bookings").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",dona)))
                 .andExpect(status().isOk()));
         assertEquals(inesBookings, ownerBookings);
+        assertEquals("Prefiro uma sessão tranquila.",java.util.stream.StreamSupport.stream(ownerBookings.spliterator(),false).filter(b->b.get("id").asLong()==createdId).findFirst().orElseThrow().get("notes").asText());
         long bookingId = createdId;
-        mvc.perform(post("/api/staff/me/bookings/%d/cancel".formatted(bookingId)).header("Authorization", "Bearer " + dona))
+        mvc.perform(post("/api/staff/me/bookings/%d/cancel".formatted(bookingId)).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",dona)))
                 .andExpect(status().isOk());
         JsonNode freed = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString())));
         assertEquals(slots.size(), freed.size());
@@ -102,7 +110,7 @@ class BookingFlowTest {
     @Test
     void sharedTreatmentAllowsTwoSimultaneousBookingsButNotThree() throws Exception {
         String ownerToken = login("dona@teste.local", "palavra-passe-teste");
-        JsonNode employees = body(mvc.perform(get("/api/owner/staff").header("Authorization", "Bearer " + ownerToken))
+        JsonNode employees = body(mvc.perform(get("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken)))
                 .andExpect(status().isOk()));
         long ownerId = 0, inesId = 0;
         for (JsonNode person : employees) {
@@ -114,7 +122,7 @@ class BookingFlowTest {
         long categoryId=categories.get(0).get("id").asLong();
         String create = "{\"name\":\"Teste partilhado\",\"description\":\"\",\"durationMinutes\":60,\"priceCents\":0,\"staffIds\":[%d,%d],\"categoryId\":%d,\"imageUrl\":\"\"}".formatted(ownerId,inesId,categoryId);
         JsonNode service=body(mvc.perform(post("/api/owner/treatments")
-          .header("Authorization","Bearer "+ownerToken).contentType(MediaType.APPLICATION_JSON).content(create))
+          .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken)).contentType(MediaType.APPLICATION_JSON).content(create))
           .andExpect(status().isCreated()));
         long id=service.get("id").asLong();
         LocalDate date=LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(4);
@@ -125,14 +133,16 @@ class BookingFlowTest {
         String template="{\"treatmentId\":%d,\"startsAt\":\"%s\",\"customerName\":\"Cliente teste\",\"customerPhone\":\"912345678\"}";
         String req=template.formatted(id,starts);
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated());
+        assertTrue(availableAt(id,date,starts));
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated());
+        assertFalse(availableAt(id,date,starts));
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isConflict());
     }
 
     @Test
     void twoExclusiveTreatmentsBlockAdditionalSharedService() throws Exception {
         String ownerToken=login("dona@teste.local","palavra-passe-teste");
-        JsonNode staff=body(mvc.perform(get("/api/owner/staff").header("Authorization","Bearer "+ownerToken)).andExpect(status().isOk()));
+        JsonNode staff=body(mvc.perform(get("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken))).andExpect(status().isOk()));
         long ownerId=0,employeeId=0;
         for(JsonNode p:staff){if(p.get("role").asText().equals("OWNER"))ownerId=p.get("id").asLong();
             if(p.get("email").asText().equals("ines@clinica.local"))employeeId=p.get("id").asLong();}
@@ -143,7 +153,7 @@ class BookingFlowTest {
         for(int i=0;i<3;i++){
           String staffIds=java.util.Arrays.toString(sets[i]);
           String req="{\"name\":\"Capacidade exclusiva %d\",\"description\":\"\",\"durationMinutes\":60,\"priceCents\":0,\"staffIds\":%s,\"categoryId\":%d,\"imageUrl\":\"\"}".formatted(i,staffIds,categoryId);
-          JsonNode created=body(mvc.perform(post("/api/owner/treatments").header("Authorization","Bearer "+ownerToken).contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated()));
+          JsonNode created=body(mvc.perform(post("/api/owner/treatments").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken)).contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated()));
           ids[i]=created.get("id").asLong();
         }
         LocalDate day=LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(8);
@@ -156,13 +166,18 @@ class BookingFlowTest {
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(template.formatted(ids[2],time))).andExpect(status().isConflict());
     }
 
+    private boolean availableAt(long id,LocalDate date,String starts) throws Exception {
+        JsonNode result=body(mvc.perform(get("/api/services/%d/availability".formatted(id)).param("date",date.toString())).andExpect(status().isOk()));
+        return java.util.stream.StreamSupport.stream(result.spliterator(),false).filter(s->s.get("startsAt").asText().equals(starts)).findFirst().orElseThrow().get("available").asBoolean();
+    }
+
     @Test
     void protectedRoutesNeedLogin_andOwnerRoutesNeedOwner() throws Exception {
         mvc.perform(get("/api/staff/me/bookings")).andExpect(status().isUnauthorized());
         String ines = login("ines@clinica.local", "demo12345");
-        mvc.perform(get("/api/owner/staff").header("Authorization", "Bearer " + ines)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ines))).andExpect(status().isForbidden());
         String dona = login("dona@teste.local", "palavra-passe-teste");
-        mvc.perform(get("/api/owner/staff").header("Authorization", "Bearer " + dona)).andExpect(status().isOk());
+        mvc.perform(get("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",dona))).andExpect(status().isOk());
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"ines@clinica.local\",\"password\":\"errada\"}"))
                 .andExpect(status().isUnauthorized());

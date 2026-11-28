@@ -29,6 +29,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (mín. 32 caracteres)}
       OWNER_EMAIL: ${OWNER_EMAIL:?defina OWNER_EMAIL no .env}
       OWNER_PASSWORD: ${OWNER_PASSWORD:?defina OWNER_PASSWORD no .env}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:?defina AUTH_PUBLIC_URL com o endereço HTTPS do site}
+      AUTH_SECURE_COOKIES: "true"
       CLINIC_NAME: ${CLINIC_NAME:-Clínica}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@clinica.local}
@@ -38,6 +40,7 @@ services:
       SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
 
   web:
     build: ./frontend

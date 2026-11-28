@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from "react";
 import {
   Search,
+  Pencil,
   Trash2,
   ArrowUpDown,
   SlidersHorizontal,
@@ -1221,7 +1222,7 @@ export default function BackofficeTable({
                           setIsEditOpen(true);
                         }}
                       >
-                        <Search size={15} />
+                        {type === "serviços" ? <Pencil size={15} /> : <Search size={15} />}
                       </button>
                       <button
                         className="backoffice-action-btn delete"

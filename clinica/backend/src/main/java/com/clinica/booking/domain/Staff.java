@@ -36,6 +36,11 @@ public class Staff {
     @Column(name = "token_version", nullable = false)
     private int tokenVersion;
 
+    @Column(name = "invitation_pending", nullable = false)
+    private boolean invitationPending;
+    public boolean isInvitationPending(){return invitationPending;}
+    public void setInvitationPending(boolean value){invitationPending=value;}
+
     private String bio;
 
     public Long getId() { return id; }

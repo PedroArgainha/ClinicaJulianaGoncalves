@@ -23,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+@org.springframework.context.annotation.Import(AuthTestSupport.Config.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -34,14 +35,11 @@ class NewBookingCountTest {
     @Autowired TreatmentRepository treatments;
 
     private String token(String email, String password) throws Exception {
-        var response = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(java.util.Map.of("email", email, "password", password))))
-                .andExpect(status().isOk());
-        return json.readTree(response.andReturn().getResponse().getContentAsString()).get("token").asText();
+        return AuthTestSupport.login(mvc,json,email,password);
     }
 
     private JsonNode count(String token, Instant since) throws Exception {
-        var request = get("/api/staff/me/bookings/new-count").header("Authorization", "Bearer " + token);
+        var request = get("/api/staff/me/bookings/new-count").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token));
         if (since != null) request.param("since", since.toString());
         return json.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }
@@ -81,9 +79,9 @@ class NewBookingCountTest {
         String owner = token("dona@teste.local", "palavra-passe-teste");
         assertEquals(count(owner, null).get("count"), count(staff, null).get("count"));
         assertTrue(count(staff, null).hasNonNull("asOf"));
-        mvc.perform(get("/api/staff/me/bookings/new-count").header("Authorization", "Bearer " + staff)
+        mvc.perform(get("/api/staff/me/bookings/new-count").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",staff))
                 .param("since", "invalid")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/staff/me/bookings/new-count").header("Authorization", "Bearer " + staff)
+        mvc.perform(get("/api/staff/me/bookings/new-count").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",staff))
                 .param("since", Instant.now().plusSeconds(3600).toString())).andExpect(status().isBadRequest());
     }
 }

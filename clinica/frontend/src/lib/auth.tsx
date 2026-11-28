@@ -1,51 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { LoginResult } from '@/lib/api';
-
-const KEY = 'clinica.session';
-
-type AuthValue = {
-  session: LoginResult | null;
-  signIn: (data: LoginResult) => void;
-  signOut: () => void;
-};
-
-const AuthContext = createContext<AuthValue | null>(null);
-
-function read(): LoginResult | null {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? 'null') as LoginResult | null;
-  } catch {
-    return null;
-  }
+import {createContext,useCallback,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
+import {currentAccount,logout,type Account,type LoginResult} from '@/lib/api';
+type AuthValue={session:LoginResult|null;loading:boolean;signIn:(account:Account)=>void;signOut:()=>void};
+const AuthContext=createContext<AuthValue|null>(null);
+export function AuthProvider({children}:{children:ReactNode}){
+ const [session,setSession]=useState<LoginResult|null>(null),[loading,setLoading]=useState(true);
+ const signIn=useCallback((account:Account)=>setSession({...account,token:''}),[]);
+ const signOut=useCallback(()=>{void logout().then(()=>setSession(null)).catch(()=>{setSession(null);});},[]);
+ useEffect(()=>{let active=true;try{localStorage.removeItem('clinica.session');}catch{/* Não guardar credenciais no browser. */}currentAccount().then(account=>{if(active)signIn(account);}).catch(()=>{if(active)setSession(null);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[signIn]);
+ const value=useMemo(()=>({session,loading,signIn,signOut}),[session,loading,signIn,signOut]);
+ return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<LoginResult | null>(read);
-
-  const signIn = useCallback((data: LoginResult) => {
-    setSession(data);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-    } catch {
-      // armazenamento indisponível: a sessão dura até fechar o separador
-    }
-  }, []);
-
-  const signOut = useCallback(() => {
-    setSession(null);
-    try {
-      localStorage.removeItem(KEY);
-    } catch {
-      // ignorar
-    }
-  }, []);
-
-  const value = useMemo(() => ({ session, signIn, signOut }), [session, signIn, signOut]);
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth tem de ser usado dentro de AuthProvider');
-  return ctx;
-}
+export function useAuth(){const value=useContext(AuthContext);if(!value)throw new Error('AuthProvider em falta.');return value;}

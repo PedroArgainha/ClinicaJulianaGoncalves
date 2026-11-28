@@ -6,11 +6,26 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+    @EntityGraph(attributePaths = {"treatment"})
+    @Query("""
+        select b from Booking b where b.status = :status
+          and b.startsAt >= :from and b.startsAt < :to and b.createdAt < :asOf
+          and (lower(b.customerName) like :search escape '!'
+            or lower(b.treatment.name) like :search escape '!'
+            or lower(coalesce(b.customerEmail, '')) like :search escape '!'
+            or lower(coalesce(b.customerPhone, '')) like :search escape '!')
+        """)
+    Slice<Booking> findReservationsPage(@Param("status") BookingStatus status,
+        @Param("from") Instant from, @Param("to") Instant to, @Param("asOf") Instant asOf,
+        @Param("search") String search, Pageable pageable);
+
 
     @Query("select b.treatment.id from Booking b where b.status = :status group by b.treatment.id order by count(b) desc, b.treatment.id asc")
     List<Long> findMostBookedTreatmentIds(@Param("status") BookingStatus status);

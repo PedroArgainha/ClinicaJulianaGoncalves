@@ -1,0 +1,77 @@
+[
+  {
+    "id": 1,
+    "name": "Massagem relaxante",
+    "description": "Massagem de corpo inteiro com óleos aquecidos, em ritmo lento.",
+    "priceCents": 5500,
+    "durationMinutes": 60,
+    "active": true,
+    "categoryId": null,
+    "category": null,
+    "imageUrl": null,
+    "catalogKey": null,
+    "staffIds": [
+      1
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Shiatsu",
+    "description": "Pressão com os dedos ao longo dos meridianos, com a roupa vestida.",
+    "priceCents": 4500,
+    "durationMinutes": 45,
+    "active": true,
+    "categoryId": null,
+    "category": null,
+    "imageUrl": null,
+    "catalogKey": null,
+    "staffIds": [
+      2
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Reflexologia podal",
+    "description": "Estímulo dos pontos do pé para aliviar a tensão do corpo todo.",
+    "priceCents": 3500,
+    "durationMinutes": 30,
+    "active": true,
+    "categoryId": null,
+    "category": null,
+    "imageUrl": null,
+    "catalogKey": null,
+    "staffIds": [
+      2
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Pilates individual",
+    "description": "Aula só consigo, com o plano ajustado ao seu corpo.",
+    "priceCents": 3000,
+    "durationMinutes": 50,
+    "active": true,
+    "categoryId": null,
+    "category": null,
+    "imageUrl": null,
+    "catalogKey": null,
+    "staffIds": [
+      3
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Drenagem linfática",
+    "description": "Movimentos suaves para reduzir a retenção de líquidos.",
+    "priceCents": 5000,
+    "durationMinutes": 60,
+    "active": true,
+    "categoryId": null,
+    "category": null,
+    "imageUrl": null,
+    "catalogKey": null,
+    "staffIds": [
+      3
+    ]
+  }
+]

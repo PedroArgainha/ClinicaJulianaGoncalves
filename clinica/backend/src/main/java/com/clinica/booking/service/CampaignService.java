@@ -29,7 +29,7 @@ public class CampaignService {
         this.em=em;this.properties=properties;this.clock=clock;
     }
     public static boolean available(Treatment treatment) {
-        return treatment.isActive() && treatment.getQualifiedStaff().stream().anyMatch(Staff::isActive);
+        return treatment.isOnlineBookable();
     }
     public static boolean availableOffer(CampaignOffer offer) {
         return available(offer.getTreatment()) && offer.getTreatment().getPriceCents()>0 && offer.getDiscountPercentage().signum()>0;
@@ -40,7 +40,7 @@ public class CampaignService {
     public List<Campaign> current() {
         LocalDate today=LocalDate.ofInstant(clock.instant(),properties.zone());
         return campaigns.activeOn(today).stream()
-                .filter(c->c.getImageUrl()!=null && !c.getImageUrl().isBlank() && c.getOffers().stream().anyMatch(CampaignService::availableOffer))
+                .filter(c->c.getOffers().stream().anyMatch(CampaignService::availableOffer))
                 .limit(1).toList();
     }
     private void lockPublication() {
@@ -107,8 +107,7 @@ public class CampaignService {
     private void validatePublication(Long id, LocalDate from, LocalDate to, String image, List<CampaignOffer> offers) {
         validateDates(from,to);
         if(from==null || to==null) throw new ApiException(HttpStatus.BAD_REQUEST,"Defina a data de início e a data de fim para ativar a campanha.");
-        if(image==null || image.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST,"Escolha uma imagem para o banner antes de ativar a campanha.");
-        if(image.startsWith("/api/images/")) {
+        if(image!=null && image.startsWith("/api/images/")) {
             try {
                 if(!images.existsById(UUID.fromString(image.substring("/api/images/".length())))) throw new IllegalArgumentException();
             } catch(IllegalArgumentException e) { throw new ApiException(HttpStatus.BAD_REQUEST,"A imagem do banner não está disponível. Carregue outra imagem."); }

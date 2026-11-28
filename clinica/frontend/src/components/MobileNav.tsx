@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Menu, X } from 'lucide-react';
-import { useCatalog } from '@/lib/catalog';
 import { useAuth } from '@/lib/auth';
+import {areaPath,treatmentAreas} from '@/lib/treatment-navigation';
 
 const itemClass = 'text-base font-light tracking-wider underline-offset-4 hover:underline';
 
 export function MobileNav() {
-  const { categories } = useCatalog();
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -42,25 +41,19 @@ export function MobileNav() {
               </button>
               {servicesOpen && (
                 <div className="ml-1 flex flex-col gap-3 border-l border-gold pl-4">
-                  {categories.map((c) => (
+                  {treatmentAreas.map((area) => (
                     <Link
-                      key={c.id}
-                      to={`/servicos/categoria/${c.id}`}
+                      key={area.key}
+                      to={areaPath(area.key)}
                       className="text-sm font-light tracking-wider underline-offset-4 hover:underline"
                     >
-                      {c.name.toUpperCase()}
+                      {area.name.toUpperCase()}
                     </Link>
                   ))}
                 </div>
               )}
             </div>
             <Link to="/campanhas" className={itemClass}>CAMPANHAS</Link>
-            <Link to="/espaco" className={itemClass}>
-              O ESPAÇO
-            </Link>
-            <Link to="/contactos" className={itemClass}>
-              CONTACTOS
-            </Link>
             <Link to="/reservar" className={itemClass}>
               MARCAÇÃO
             </Link>

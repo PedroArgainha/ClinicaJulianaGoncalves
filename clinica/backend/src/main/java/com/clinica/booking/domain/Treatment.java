@@ -57,6 +57,24 @@ public class Treatment {
     @Column(name = "image_url")
     private String imageUrl;
 
+    @Column(name="navigation_category", length=50)
+    private String navigationCategory;
+    @Column(length=20)
+    private String subcategory;
+    @Column(name="requires_contact", nullable=false)
+    private boolean requiresContact;
+    @Column(name="catalog_key", length=200)
+    private String catalogKey;
+    public String getNavigationCategory(){return navigationCategory;}
+    public void setNavigationCategory(String value){navigationCategory=value;}
+    public String getSubcategory(){return subcategory;}
+    public void setSubcategory(String value){subcategory=value;}
+    public boolean isRequiresContact(){return requiresContact;}
+    public void setRequiresContact(boolean value){requiresContact=value;}
+    public String getCatalogKey(){return catalogKey;}
+    public void setCatalogKey(String value){catalogKey=value;}
+    public boolean isOnlineBookable(){return active&&!requiresContact&&durationMinutes>=15&&durationMinutes<=480&&qualifiedStaff.stream().anyMatch(Staff::isActive);}
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

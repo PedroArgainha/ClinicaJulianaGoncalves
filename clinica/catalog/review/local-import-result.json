@@ -1,0 +1,327 @@
+{
+  "providers": [
+    {
+      "id": 3,
+      "name": "Juliana"
+    },
+    {
+      "id": 2,
+      "name": "Colab1"
+    }
+  ],
+  "catalogItemsProcessed": 42,
+  "pendingMissingDuration": [
+    {
+      "externalKey": "estetica-avancada-hifu-por-zona",
+      "name": "HIFU — por zona",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-pedras-vital",
+      "name": "Massagem Pedras Vital",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-pleno-relaxamento",
+      "name": "Ritual Pleno Relaxamento",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-pedras-vital",
+      "name": "Ritual Pedras Vital",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-bambuterapia",
+      "name": "Ritual Bambuterapia",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-aromoterapia",
+      "name": "Ritual Aromoterapia",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-pindas",
+      "name": "Ritual Pindas",
+      "reason": "Duração não indicada/legível; nenhum valor foi inventado."
+    }
+  ],
+  "items": [
+    {
+      "externalKey": "medicina-tradicional-chinesa-tratamento-osteoarticular",
+      "name": "Tratamento osteoarticular",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-acupuntura",
+      "name": "Acupuntura",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-massagem-terapeutica",
+      "name": "Massagem terapêutica",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-osteopatia",
+      "name": "Osteopatia",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-reflexologia",
+      "name": "Reflexologia podal",
+      "reusedId": 3,
+      "pricePreservedCents": 3500
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-auriculoterapia",
+      "name": "Auriculoterapia",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-mesoterapia-osteoarticular-homeopatica",
+      "name": "Mesoterapia osteoarticular homeopática",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-terapia-com-ventosas",
+      "name": "Terapia com ventosas",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-moxabustao",
+      "name": "Moxabustão",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-moxabustao-com-massagem",
+      "name": "Moxabustão com massagem",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-limpeza-de-pele-profunda",
+      "name": "Limpeza de pele profunda",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-tratamento-rejuvenescimento-anti-idade",
+      "name": "Tratamento rejuvenescimento / anti-idade",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-tratamento-acne",
+      "name": "Tratamento acne",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-tratamento-anti-olheiras",
+      "name": "Tratamento anti-olheiras",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-radiofrequencia-rosto-30-min",
+      "name": "Radiofrequência rosto — 30 min",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-radiofrequencia-rosto-60-min",
+      "name": "Radiofrequência rosto — 60 min",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "estetica-avancada-mesoterapia-estetica-homeopatica",
+      "name": "Mesoterapia estética homeopática",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-corpo-inteiro",
+      "name": "Laser díodo LED — mulher — corpo inteiro",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-buco",
+      "name": "Laser díodo LED — mulher — buço",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-virilha",
+      "name": "Laser díodo LED — mulher — virilha",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-axila",
+      "name": "Laser díodo LED — mulher — axila",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-virilha-axila",
+      "name": "Laser díodo LED — mulher — meia perna + virilha + axila",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-axila-virilha",
+      "name": "Laser díodo LED — mulher — axila + virilha",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-buco",
+      "name": "Laser díodo LED — mulher — meia perna + buço",
+      "active": false,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-buco-queixo",
+      "name": "Laser díodo LED — mulher — buço + queixo",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-corpo-inteiro",
+      "name": "Laser díodo LED — homem — corpo inteiro",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-barba",
+      "name": "Laser díodo LED — homem — barba",
+      "active": false,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-barba-pescoco",
+      "name": "Laser díodo LED — homem — barba + pescoço",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-peito-abdomen-dorso",
+      "name": "Laser díodo LED — homem — peito + abdómen + dorso",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-peito-abdomen-costas-axilas",
+      "name": "Laser díodo LED — homem — peito + abdómen + costas + axilas",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-aromoterapia",
+      "name": "Massagem Aromoterapia",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-express",
+      "name": "Massagem Express",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-detox-slim",
+      "name": "Massagem Detox & Slim",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-pleno-relaxamento",
+      "name": "Massagem Pleno Relaxamento",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-bambuterapia",
+      "name": "Massagem Bambuterapia",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-candle",
+      "name": "Ritual Candle",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-sweet-chocolate",
+      "name": "Ritual Sweet & Chocolate",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-4-hands",
+      "name": "Ritual 4 Hands",
+      "active": true,
+      "requiresContact": true
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-hidromassagem",
+      "name": "Ritual Hidromassagem",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-escalda-pes",
+      "name": "Ritual Escalda Pés",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-o-meu-spa",
+      "name": "Ritual O Meu SPA",
+      "active": true,
+      "requiresContact": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-o-meu-spa-especial-romance",
+      "name": "Ritual O Meu SPA Especial Romance",
+      "active": true,
+      "requiresContact": true
+    }
+  ],
+  "existingServicesCategorized": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "inactiveConflictingKeys": [
+    "tratamentos-corporais-laser-diodo-led-homem-barba",
+    "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-buco"
+  ],
+  "backup": "/home/utilizador/.local/state/clinica/backups/before-catalog-20261125-155333.dump",
+  "appliedAt": "2026-11-25T15:53:33.710928+00:00",
+  "database": "localhost:5433/clinica",
+  "authorization": "Pedido explícito do utilizador para associar o catálogo às categorias e habilitar Juliana e Colab1.",
+  "verification": {
+    "treatments": 46,
+    "publicActive": 44,
+    "categories": 6,
+    "wrongProviderAssociations": 0,
+    "bookingsPreserved": 14,
+    "campaignsPreserved": 1
+  }
+}

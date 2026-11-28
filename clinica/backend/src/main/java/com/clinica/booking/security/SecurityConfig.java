@@ -1,89 +1,35 @@
 package com.clinica.booking.security;
-
-import com.clinica.booking.config.AppProperties;
 import com.clinica.booking.repo.StaffRepository;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
-import java.util.List;
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import java.nio.charset.StandardCharsets;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.*;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
-
-@Configuration
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+@Configuration @EnableConfigurationProperties(AuthSettings.class)
 public class SecurityConfig {
-
-    @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, StaffRepository staff) throws Exception {
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-            try {
-                var account = staff.findById(Long.valueOf(jwt.getSubject()))
-                        .orElseThrow(() -> new InvalidBearerTokenException("Sessão inválida."));
-                Number version = jwt.getClaim("version");
-                int tokenVersion = version == null ? 0 : version.intValue();
-                if (!account.isActive() || tokenVersion != account.getTokenVersion()) {
-                    throw new InvalidBearerTokenException("O acesso foi removido ou as credenciais foram alteradas.");
-                }
-                // O papel atual da conta é a fonte de verdade, não um valor enviado pelo cliente.
-                return List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name()));
-            } catch (NumberFormatException e) {
-                throw new InvalidBearerTokenException("Sessão inválida.");
-            }
-        });
-
-        http.csrf(AbstractHttpConfigurer::disable)
-                .cors(Customizer.withDefaults())
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/services", "/api/services/**", "/api/categories", "/api/campaigns", "/api/images/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/bookings").permitAll()
-                        .requestMatchers("/api/owner/**").hasRole("OWNER")
-                        .requestMatchers("/api/staff/**").authenticated()
-                        .anyRequest().denyAll())
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)));
-        return http.build();
-    }
-
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    SecretKey jwtKey(AppProperties props) {
-        byte[] bytes = props.jwtSecret().getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < 32) {
-            throw new IllegalStateException(
-                    "APP_JWT_SECRET tem de ter pelo menos 32 caracteres (defina JWT_SECRET).");
-        }
-        return new SecretKeySpec(bytes, "HmacSHA256");
-    }
-
-    @Bean
-    JwtEncoder jwtEncoder(SecretKey jwtKey) {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(jwtKey));
-    }
-
-    @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKey) {
-        return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
-    }
+ @Bean SecurityFilterChain filterChain(HttpSecurity http,StaffRepository staff,EmailAuthService auth,AuthSettings settings,org.springframework.beans.factory.ObjectProvider<LocalDevelopmentAccess> local)throws Exception{
+  var csrf=new CookieCsrfTokenRepository();csrf.setCookieName("CLINICA_CSRF");csrf.setCookieCustomizer(c->c.httpOnly(true).secure(settings.secureCookies()).sameSite("Strict").path("/"));
+  http.cors(Customizer.withDefaults()).csrf(c->c.csrfTokenRepository(csrf))
+   .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+   .requestCache(c->c.disable())
+   .headers(h->h.referrerPolicy(r->r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
+   .authorizeHttpRequests(a->a
+    .requestMatchers(HttpMethod.GET,"/api/auth/csrf").permitAll()
+    .requestMatchers(HttpMethod.POST,"/api/auth/login","/api/auth/verify","/api/auth/resend","/api/auth/recover","/api/auth/set-password","/api/auth/logout").permitAll()
+    .requestMatchers("/api/auth/**").authenticated()
+    .requestMatchers(HttpMethod.GET,"/api/services","/api/services/**","/api/categories","/api/campaigns","/api/images/**").permitAll()
+    .requestMatchers(HttpMethod.POST,"/api/bookings").permitAll()
+    .requestMatchers("/api/owner/**").hasRole("OWNER")
+    .requestMatchers("/api/staff/**").authenticated().anyRequest().denyAll())
+   .exceptionHandling(e->e.accessDeniedHandler((req,res,cause)->{res.setStatus(403);res.setCharacterEncoding("UTF-8");res.setContentType("application/json");boolean csrfError=cause instanceof org.springframework.security.web.csrf.CsrfException;res.getWriter().write(csrfError?"{\"code\":\"CSRF_INVALID\",\"message\":\"Atualize a ligação segura e tente novamente.\"}":"{\"code\":\"ACCESS_DENIED\",\"message\":\"Não tem permissão para esta operação.\"}");}).authenticationEntryPoint((req,res,cause)->{res.setStatus(401);res.setCharacterEncoding("UTF-8");res.setContentType("application/json");res.getWriter().write("{\"message\":\"Inicie sessão para continuar.\"}");}))
+   .addFilterBefore(new SessionAuthenticationFilter(auth,staff,local.getIfAvailable()),AnonymousAuthenticationFilter.class);
+  return http.build();
+ }
+ @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
 }

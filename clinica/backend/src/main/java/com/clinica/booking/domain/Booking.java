@@ -45,6 +45,11 @@ public class Booking {
     @Column(name = "customer_phone")
     private String customerPhone;
 
+    @Column(length=2000)
+    private String notes;
+    public String getNotes(){return notes;}
+    public void setNotes(String value){notes=value;}
+
     @Column(name = "reminder_requested", nullable = false)
     private boolean reminderRequested;
 

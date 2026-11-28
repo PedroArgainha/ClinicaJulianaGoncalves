@@ -23,18 +23,6 @@ export function Footer() {
           >
             MARCAÇÃO
           </Link>
-          <Link
-            to="/espaco"
-            className="text-xs tracking-widest font-light text-[#93714B] hover:underline underline-offset-4"
-          >
-            O ESPAÇO
-          </Link>
-          <Link
-            to="/contactos"
-            className="text-xs tracking-widest font-light text-[#93714B] hover:underline underline-offset-4"
-          >
-            CONTACTOS
-          </Link>
         </div>
 
         <div className="flex justify-center">
@@ -123,8 +111,6 @@ export function Footer() {
             'Termos e condições',
             'Política de privacidade',
             'Política de cookies',
-            'Política de Envio',
-            'Devoluções e reembolsos',
             'Livro de reclamações',
           ].map(label => <span key={label} aria-disabled="true" title="Documento ainda não disponibilizado pela clínica" className="text-[10px] md:text-xs tracking-wide font-light text-[#93714B]">{label}</span>)}
         </div>

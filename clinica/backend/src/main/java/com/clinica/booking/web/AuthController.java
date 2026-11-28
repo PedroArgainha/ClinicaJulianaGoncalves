@@ -1,41 +1,36 @@
 package com.clinica.booking.web;
-
-import com.clinica.booking.repo.StaffRepository;
-import com.clinica.booking.security.TokenService;
+import com.clinica.booking.security.*;
+import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-@RestController
-@RequestMapping("/api/auth")
+import jakarta.validation.constraints.*;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/auth")
 public class AuthController {
-
-    public record LoginRequest(
-            @NotBlank(message = "Indique o email.") String email,
-            @NotBlank(message = "Indique a palavra-passe.") String password) {}
-
-    public record LoginResponse(String token, String name, String role) {}
-
-    private final StaffRepository staff;
-    private final PasswordEncoder encoder;
-    private final TokenService tokens;
-
-    public AuthController(StaffRepository staff, PasswordEncoder encoder, TokenService tokens) {
-        this.staff = staff;
-        this.encoder = encoder;
-        this.tokens = tokens;
-    }
-
-    @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest req) {
-        return staff.findByEmailIgnoreCase(req.email().trim())
-                .filter(s -> s.isActive() && encoder.matches(req.password(), s.getPasswordHash()))
-                .map(s -> new LoginResponse(tokens.issue(s), s.getName(), s.getRole().name()))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email ou palavra-passe incorretos."));
-    }
+ public record LoginRequest(@NotBlank @Email @Size(max=255) String email,@NotBlank @Size(max=200) String password){@Override public String toString(){return "LoginRequest[redacted]";}}
+ public record VerifyRequest(@NotBlank @Size(max=64) String challengeId,@Pattern(regexp="[0-9]{6}") @NotNull String code,boolean rememberDevice){@Override public String toString(){return "VerifyRequest[redacted]";}}
+ public record ChallengeRequest(@NotBlank @Size(max=64) String challengeId){@Override public String toString(){return "ChallengeRequest[redacted]";}}
+ public record RecoveryRequest(@NotBlank @Email @Size(max=255) String email){}
+ public record PasswordRequest(@NotBlank @Size(max=64) String token,@NotBlank @Size(min=12,max=72) String password,boolean invitation){@Override public String toString(){return "PasswordRequest[redacted]";}}
+ private final EmailAuthService auth;private final AuthSettings settings;
+ public AuthController(EmailAuthService auth,AuthSettings settings){this.auth=auth;this.settings=settings;}
+ @GetMapping("/csrf") public Map<String,String> csrf(CsrfToken token,HttpServletResponse res){res.setHeader("Cache-Control","no-store");return Map.of("token",token.getToken());}
+ private EmailAuthService.Identity identity(Authentication a){return (EmailAuthService.Identity)a.getPrincipal();}
+ private String ip(HttpServletRequest req){return req.getRemoteAddr();}
+ private void cookie(HttpServletResponse res,String name,String value,Duration lifetime){res.addHeader("Set-Cookie",ResponseCookie.from(name,value).httpOnly(true).secure(settings.secureCookies()).sameSite("Strict").path("/").maxAge(lifetime).build().toString());}
+ private Object result(EmailAuthService.Login result,HttpServletResponse res){res.setHeader("Cache-Control","no-store");if(result.account()==null)return Map.of("challengeId",result.challengeId());cookie(res,"CLINICA_SESSION",result.sessionToken(),Duration.ofHours(12));if(result.trustedToken()!=null)cookie(res,"CLINICA_TRUST",result.trustedToken(),Duration.ofDays(60));return Map.of("account",result.account());}
+ @PostMapping("/login") public Object login(@Valid @RequestBody LoginRequest body,HttpServletRequest req,HttpServletResponse res){return result(auth.login(body.email(),body.password(),SessionAuthenticationFilter.cookie(req,"CLINICA_TRUST"),ip(req)),res);}
+ @PostMapping("/verify") public Object verify(@Valid @RequestBody VerifyRequest body,HttpServletRequest req,HttpServletResponse res){var login=auth.verify(body.challengeId(),body.code(),body.rememberDevice(),ip(req));if(!body.rememberDevice())cookie(res,"CLINICA_TRUST","",Duration.ZERO);return result(login,res);}
+ @PostMapping("/resend") public void resend(@Valid @RequestBody ChallengeRequest body,HttpServletRequest req){auth.resend(body.challengeId(),ip(req));}
+ @GetMapping("/me") public EmailAuthService.Account me(Authentication a,HttpServletResponse res){res.setHeader("Cache-Control","no-store");return auth.me(identity(a));}
+ @PostMapping("/logout") public void logout(HttpServletRequest req,HttpServletResponse res){auth.logout(SessionAuthenticationFilter.cookie(req,"CLINICA_SESSION"),SessionAuthenticationFilter.cookie(req,"CLINICA_TRUST"));cookie(res,"CLINICA_SESSION","",Duration.ZERO);cookie(res,"CLINICA_TRUST","",Duration.ZERO);}
+ @PostMapping("/step-up") public Map<String,String> stepUp(Authentication a,HttpServletRequest req){return Map.of("challengeId",auth.stepUp(identity(a),ip(req)));}
+ @PostMapping("/step-up/verify") public void verifyStep(Authentication a,@Valid @RequestBody VerifyRequest body){auth.verifyStepUp(identity(a),body.challengeId(),body.code());}
+ @PostMapping("/recover") public Map<String,String> recover(@Valid @RequestBody RecoveryRequest body,HttpServletRequest req){auth.requestRecovery(body.email(),ip(req));return Map.of("message","Se existir uma conta ativa com esse email, receberá instruções para recuperar o acesso.");}
+ @PostMapping("/set-password") public void password(@Valid @RequestBody PasswordRequest body,HttpServletRequest req,HttpServletResponse res){auth.setPassword(body.token(),body.password(),body.invitation(),ip(req));cookie(res,"CLINICA_SESSION","",Duration.ZERO);cookie(res,"CLINICA_TRUST","",Duration.ZERO);}
+ @PostMapping("/revoke-all") public void revokeAll(Authentication a,HttpServletResponse res){auth.requireFresh(identity(a));auth.revoke(identity(a).id());cookie(res,"CLINICA_SESSION","",Duration.ZERO);cookie(res,"CLINICA_TRUST","",Duration.ZERO);}
 }

@@ -14,6 +14,7 @@ export const site = {
   tagline: 'A saúde, beleza e bem-estar começam aqui…',
   phone: '916 216 014',
   phoneHref: 'tel:+351916216014',
+  email: '',
   instagramName: 'Centro Clínico Juliana Gonçalves',
   // Colar aqui o endereço do Instagram (ex.: https://www.instagram.com/...) para o nome passar a ser uma ligação.
   instagramUrl: '',
@@ -32,8 +33,8 @@ export const site = {
     banner: '/images/banner.jpg',
     // Banners do projeto Sofia, reutilizados como referência visual da abertura.
     homeBanners: [
-      {src:'/images/banners/sofia-banner-1.jpg',alt:'Beauty Bar by Sofia Dias — maquilhagem'},
-      {src:'/images/banners/sofia-banner-2.jpg',alt:'Beauty Bar by Sofia Dias — cuidados de beleza'},
+      {src:'/images/banners/banner1.png',alt:'Centro Clínico Juliana Gonçalves — saúde, beleza e bem-estar'},
+      {src:'/images/banners/banner2.png',alt:''},
     ],
     owner: '/images/juliana.jpg',
     space: [

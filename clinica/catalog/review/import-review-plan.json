@@ -1,0 +1,1969 @@
+{
+  "schemaVersion": 1,
+  "mode": "review_only_no_database_writes",
+  "inventorySource": "catalog/review/current-catalog-snapshot.json",
+  "categories": [
+    {
+      "key": "medicina-tradicional-chinesa",
+      "name": "Medicina Tradicional Chinesa"
+    },
+    {
+      "key": "estetica-avancada",
+      "name": "Estética Avançada"
+    },
+    {
+      "key": "depilacao-laser",
+      "name": "Depilação a laser"
+    },
+    {
+      "key": "bronzeamento-natural",
+      "name": "Bronzeamento Natural"
+    },
+    {
+      "key": "terapias-integrativas",
+      "name": "Terapias Integrativas"
+    },
+    {
+      "key": "spa",
+      "name": "Spa"
+    }
+  ],
+  "currentServices": [
+    {
+      "id": 1,
+      "name": "Massagem relaxante",
+      "description": "Massagem de corpo inteiro com óleos aquecidos, em ritmo lento.",
+      "priceCents": 5500,
+      "durationMinutes": 60,
+      "active": true,
+      "categoryId": null,
+      "category": null,
+      "imageUrl": null,
+      "catalogKey": null,
+      "staffIds": [
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Shiatsu",
+      "description": "Pressão com os dedos ao longo dos meridianos, com a roupa vestida.",
+      "priceCents": 4500,
+      "durationMinutes": 45,
+      "active": true,
+      "categoryId": null,
+      "category": null,
+      "imageUrl": null,
+      "catalogKey": null,
+      "staffIds": [
+        2
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Reflexologia podal",
+      "description": "Estímulo dos pontos do pé para aliviar a tensão do corpo todo.",
+      "priceCents": 3500,
+      "durationMinutes": 30,
+      "active": true,
+      "categoryId": null,
+      "category": null,
+      "imageUrl": null,
+      "catalogKey": null,
+      "staffIds": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Pilates individual",
+      "description": "Aula só consigo, com o plano ajustado ao seu corpo.",
+      "priceCents": 3000,
+      "durationMinutes": 50,
+      "active": true,
+      "categoryId": null,
+      "category": null,
+      "imageUrl": null,
+      "catalogKey": null,
+      "staffIds": [
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Drenagem linfática",
+      "description": "Movimentos suaves para reduzir a retenção de líquidos.",
+      "priceCents": 5000,
+      "durationMinutes": 60,
+      "active": true,
+      "categoryId": null,
+      "category": null,
+      "imageUrl": null,
+      "catalogKey": null,
+      "staffIds": [
+        3
+      ]
+    }
+  ],
+  "items": [
+    {
+      "externalKey": "medicina-tradicional-chinesa-tratamento-osteoarticular",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-tratamento-osteoarticular",
+        "name": "Tratamento osteoarticular",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4600,
+        "durationMinutes": 50,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-acupuntura",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-acupuntura",
+        "name": "Acupuntura",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 2000,
+        "durationMinutes": 30,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-massagem-terapeutica",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-massagem-terapeutica",
+        "name": "Massagem terapêutica",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4000,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-osteopatia",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-osteopatia",
+        "name": "Osteopatia",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4650,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar nome e descrição; colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-reflexologia",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-reflexologia",
+        "name": "Reflexologia",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 3000,
+        "durationMinutes": 30,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 3,
+            "name": "Reflexologia podal",
+            "similarity": 0.828,
+            "priceCents": 3500,
+            "durationMinutes": 30
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-auriculoterapia",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-auriculoterapia",
+        "name": "Auriculoterapia",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 2000,
+        "durationMinutes": 30,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-mesoterapia-osteoarticular-homeopatica",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-mesoterapia-osteoarticular-homeopatica",
+        "name": "Mesoterapia osteoarticular homeopática",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4000,
+        "durationMinutes": 20,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-terapia-com-ventosas",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-terapia-com-ventosas",
+        "name": "Terapia com ventosas",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4000,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-moxabustao",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-moxabustao",
+        "name": "Moxabustão",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 1500,
+        "durationMinutes": 25,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "medicina-tradicional-chinesa-moxabustao-com-massagem",
+      "proposed": {
+        "externalKey": "medicina-tradicional-chinesa-moxabustao-com-massagem",
+        "name": "Moxabustão com massagem",
+        "categoryKey": "medicina-tradicional-chinesa",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4000,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (3).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Descrição e colaboradoras por validar.",
+        "navigationCategory": "medicina-tradicional-chinesa",
+        "sourceCategoryKey": "medicina-tradicional-chinesa",
+        "sourceImageOriginal": "image(20261125-112358).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-limpeza-de-pele-profunda",
+      "proposed": {
+        "externalKey": "estetica-avancada-limpeza-de-pele-profunda",
+        "name": "Limpeza de pele profunda",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 5500,
+        "durationMinutes": 90,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-tratamento-rejuvenescimento-anti-idade",
+      "proposed": {
+        "externalKey": "estetica-avancada-tratamento-rejuvenescimento-anti-idade",
+        "name": "Tratamento rejuvenescimento / anti-idade",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 6500,
+        "durationMinutes": 90,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-tratamento-acne",
+      "proposed": {
+        "externalKey": "estetica-avancada-tratamento-acne",
+        "name": "Tratamento acne",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 6000,
+        "durationMinutes": 90,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-tratamento-anti-olheiras",
+      "proposed": {
+        "externalKey": "estetica-avancada-tratamento-anti-olheiras",
+        "name": "Tratamento anti-olheiras",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 6500,
+        "durationMinutes": 90,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-radiofrequencia-rosto-30-min",
+      "proposed": {
+        "externalKey": "estetica-avancada-radiofrequencia-rosto-30-min",
+        "name": "Radiofrequência rosto — 30 min",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 2500,
+        "durationMinutes": 30,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-radiofrequencia-rosto-60-min",
+      "proposed": {
+        "externalKey": "estetica-avancada-radiofrequencia-rosto-60-min",
+        "name": "Radiofrequência rosto — 60 min",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 4500,
+        "durationMinutes": 60,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-mesoterapia-estetica-homeopatica",
+      "proposed": {
+        "externalKey": "estetica-avancada-mesoterapia-estetica-homeopatica",
+        "name": "Mesoterapia estética homeopática",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 5000,
+        "durationMinutes": 15,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "estetica-avancada-hifu-por-zona",
+      "proposed": {
+        "externalKey": "estetica-avancada-hifu-por-zona",
+        "name": "HIFU — por zona",
+        "categoryKey": "estetica-avancada",
+        "subcategory": "rosto",
+        "descriptionShort": null,
+        "priceCents": 12000,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": true,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg; WhatsApp Image 2026-11-25 at 11.15.56.jpeg",
+        "needsReview": true,
+        "reviewNotes": "Fotografia: 120 € por zona e «entrar em contacto»; duração não indicada. Confirmar preço, duração e condições.",
+        "navigationCategory": "estetica-avancada",
+        "sourceCategoryKey": "estetica-avancada",
+        "sourceImageOriginal": "image(20261125-112353).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-corpo-inteiro",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-corpo-inteiro",
+        "name": "Laser díodo LED — mulher — corpo inteiro",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 6990,
+        "durationMinutes": 90,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Preço parece 69,90 €, confirmar leitura.",
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-buco",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-buco",
+        "name": "Laser díodo LED — mulher — buço",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 1000,
+        "durationMinutes": 15,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-virilha",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-virilha",
+        "name": "Laser díodo LED — mulher — virilha",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 2700,
+        "durationMinutes": 20,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-axila",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-axila",
+        "name": "Laser díodo LED — mulher — axila",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 2000,
+        "durationMinutes": 15,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-virilha-axila",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-virilha-axila",
+        "name": "Laser díodo LED — mulher — meia perna + virilha + axila",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 5000,
+        "durationMinutes": 50,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar se a duração é 50 minutos.",
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-axila-virilha",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-axila-virilha",
+        "name": "Laser díodo LED — mulher — axila + virilha",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4000,
+        "durationMinutes": 35,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-buco",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-meia-perna-buco",
+        "name": "Laser díodo LED — mulher — meia perna + buço",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 4000,
+        "durationMinutes": 40,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "As fotografias parecem dizer «meia perna + braço», enquanto o JSON diz «buço». Confirmar nome e composição; conservar a chave original.",
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-buco-queixo",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-mulher-buco-queixo",
+        "name": "Laser díodo LED — mulher — buço + queixo",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 1500,
+        "durationMinutes": 20,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-corpo-inteiro",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-homem-corpo-inteiro",
+        "name": "Laser díodo LED — homem — corpo inteiro",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 8900,
+        "durationMinutes": 110,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-barba",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-homem-barba",
+        "name": "Laser díodo LED — homem — barba",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 2000,
+        "durationMinutes": 25,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Preço manuscrito pouco nítido. Conflito entre fotografias: uma parece indicar 20 € e a folha mais recente 30 €. Não confirmar automaticamente o preço do JSON.",
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-barba-pescoco",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-homem-barba-pescoco",
+        "name": "Laser díodo LED — homem — barba + pescoço",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 3500,
+        "durationMinutes": 40,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-peito-abdomen-dorso",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-homem-peito-abdomen-dorso",
+        "name": "Laser díodo LED — homem — peito + abdómen + dorso",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 5500,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar composição «dorso» e duração.",
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "tratamentos-corporais-laser-diodo-led-homem-peito-abdomen-costas-axilas",
+      "proposed": {
+        "externalKey": "tratamentos-corporais-laser-diodo-led-homem-peito-abdomen-costas-axilas",
+        "name": "Laser díodo LED — homem — peito + abdómen + costas + axilas",
+        "categoryKey": "depilacao-laser",
+        "subcategory": null,
+        "descriptionShort": null,
+        "priceCents": 7000,
+        "durationMinutes": 60,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (3).jpeg; WhatsApp Image 2026-11-25 at 11.15.55 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": null,
+        "navigationCategory": "depilacao-laser",
+        "sourceCategoryKey": "tratamentos-corporais",
+        "sourceImageOriginal": "image(20261125-112337).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "descriptionShort",
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-aromoterapia",
+      "proposed": {
+        "externalKey": "rituais-esteticos-massagem-aromoterapia",
+        "name": "Massagem Aromoterapia",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Massagem com óleos essenciais, seguida de ritual de chá e relaxamento profundo.",
+        "priceCents": 4500,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar dados e a classificação entre Massagens e Rituais Estéticos. Proposta de navegação: Spa. Confirmar se estas massagens pertencem a Spa ou a Estética Avançada / Corpo.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112347).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 1,
+            "name": "Massagem relaxante",
+            "similarity": 0.595,
+            "priceCents": 5500,
+            "durationMinutes": 60
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-express",
+      "proposed": {
+        "externalKey": "rituais-esteticos-massagem-express",
+        "name": "Massagem Express",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Massagem localizada numa zona, com ritual de chá e relaxamento profundo.",
+        "priceCents": 2500,
+        "durationMinutes": 30,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar dados e a classificação entre Massagens e Rituais Estéticos. Proposta de navegação: Spa. Confirmar se estas massagens pertencem a Spa ou a Estética Avançada / Corpo.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112347).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 1,
+            "name": "Massagem relaxante",
+            "similarity": 0.625,
+            "priceCents": 5500,
+            "durationMinutes": 60
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-detox-slim",
+      "proposed": {
+        "externalKey": "rituais-esteticos-massagem-detox-slim",
+        "name": "Massagem Detox & Slim",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Massagem drenante numa zona, envolvimento e ritual de chá e relaxamento profundo.",
+        "priceCents": 4000,
+        "durationMinutes": 80,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar dados e a classificação entre Massagens e Rituais Estéticos. Proposta de navegação: Spa. Confirmar se estas massagens pertencem a Spa ou a Estética Avançada / Corpo.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112347).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 1,
+            "name": "Massagem relaxante",
+            "similarity": 0.588,
+            "priceCents": 5500,
+            "durationMinutes": 60
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-pleno-relaxamento",
+      "proposed": {
+        "externalKey": "rituais-esteticos-massagem-pleno-relaxamento",
+        "name": "Massagem Pleno Relaxamento",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Massagem de relaxamento de corpo inteiro, com ritual de chá e relaxamento profundo.",
+        "priceCents": 3900,
+        "durationMinutes": 55,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar dados e a classificação entre Massagens e Rituais Estéticos. Proposta de navegação: Spa. Confirmar se estas massagens pertencem a Spa ou a Estética Avançada / Corpo.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112347).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 1,
+            "name": "Massagem relaxante",
+            "similarity": 0.78,
+            "priceCents": 5500,
+            "durationMinutes": 60
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-pedras-vital",
+      "proposed": {
+        "externalKey": "rituais-esteticos-massagem-pedras-vital",
+        "name": "Massagem Pedras Vital",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Massagem com pedras quentes, com ritual de chá e relaxamento profundo.",
+        "priceCents": 6000,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar duração do impresso. Proposta de navegação: Spa. Confirmar se estas massagens pertencem a Spa ou a Estética Avançada / Corpo.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112347).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 1,
+            "name": "Massagem relaxante",
+            "similarity": 0.611,
+            "priceCents": 5500,
+            "durationMinutes": 60
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-massagem-bambuterapia",
+      "proposed": {
+        "externalKey": "rituais-esteticos-massagem-bambuterapia",
+        "name": "Massagem Bambuterapia",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Massagem com canas de bambu, com ritual de chá e relaxamento profundo.",
+        "priceCents": 4500,
+        "durationMinutes": 60,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Confirmar dados e a classificação entre Massagens e Rituais Estéticos. Proposta de navegação: Spa. Confirmar se estas massagens pertencem a Spa ou a Estética Avançada / Corpo.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112347).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [
+          {
+            "id": 1,
+            "name": "Massagem relaxante",
+            "similarity": 0.595,
+            "priceCents": 5500,
+            "durationMinutes": 60
+          }
+        ],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-candle",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-candle",
+        "name": "Ritual Candle",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem com velas e ritual de chá e relaxamento profundo.",
+        "priceCents": 7500,
+        "durationMinutes": 80,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112346).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-sweet-chocolate",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-sweet-chocolate",
+        "name": "Ritual Sweet & Chocolate",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem com chocolate e ritual de chá e relaxamento profundo.",
+        "priceCents": 7500,
+        "durationMinutes": 80,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112346).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-4-hands",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-4-hands",
+        "name": "Ritual 4 Hands",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem de relaxamento a quatro mãos e ritual de chá e relaxamento profundo.",
+        "priceCents": 9000,
+        "durationMinutes": 80,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": true,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante. Confirmar participantes e recursos necessários; manter contacto prévio até validar a capacidade do ritual.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112346).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-hidromassagem",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-hidromassagem",
+        "name": "Ritual Hidromassagem",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem e ritual de chá e relaxamento profundo.",
+        "priceCents": 3500,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.56 (2).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112346).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-pleno-relaxamento",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-pleno-relaxamento",
+        "name": "Ritual Pleno Relaxamento",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem de corpo inteiro e ritual de chá e relaxamento profundo.",
+        "priceCents": 7500,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Duração tapada ou ilegível. Confirmar antes da publicação. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112407).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-pedras-vital",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-pedras-vital",
+        "name": "Ritual Pedras Vital",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem com pedras quentes e ritual de chá e relaxamento profundo.",
+        "priceCents": 11000,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Duração tapada ou ilegível. Confirmar antes da publicação. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112407).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-bambuterapia",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-bambuterapia",
+        "name": "Ritual Bambuterapia",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem com canas de bambu e ritual de chá e relaxamento profundo.",
+        "priceCents": 7500,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Duração tapada ou ilegível. Confirmar antes da publicação. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112407).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-aromoterapia",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-aromoterapia",
+        "name": "Ritual Aromoterapia",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem com óleos essenciais e ritual de chá e relaxamento profundo.",
+        "priceCents": 7500,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Duração tapada ou ilegível. Confirmar antes da publicação. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112407).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-pindas",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-pindas",
+        "name": "Ritual Pindas",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem com pindas chinesas e ritual de chá e relaxamento profundo.",
+        "priceCents": 11000,
+        "durationMinutes": null,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55 (1).jpeg",
+        "needsReview": true,
+        "reviewNotes": "Duração tapada ou ilegível. Confirmar antes da publicação. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112407).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys",
+          "durationMinutes"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-escalda-pes",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-escalda-pes",
+        "name": "Ritual Escalda Pés",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Escalda-pés, esfoliação e hidratação e massagem de relaxamento dos pés.",
+        "priceCents": 3500,
+        "durationMinutes": 45,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55.jpeg",
+        "needsReview": true,
+        "reviewNotes": "A fotografia refere pedicure como extra de 10 €; confirmar como modelar opcionalmente. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112414).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-o-meu-spa",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-o-meu-spa",
+        "name": "Ritual O Meu SPA",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Hidromassagem, massagem de corpo inteiro, massagem de rosto e cabeça, hidratação facial, escalda-pés e ritual de chá.",
+        "priceCents": 14000,
+        "durationMinutes": 120,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": false,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55.jpeg",
+        "needsReview": true,
+        "reviewNotes": "Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112414).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    },
+    {
+      "externalKey": "rituais-esteticos-ritual-o-meu-spa-especial-romance",
+      "proposed": {
+        "externalKey": "rituais-esteticos-ritual-o-meu-spa-especial-romance",
+        "name": "Ritual O Meu SPA Especial Romance",
+        "categoryKey": "spa",
+        "subcategory": null,
+        "descriptionShort": "Ritual de boas-vindas, hidromassagem, massagem romântica a dois, massagem facial e cabeça, escalda-pés, chá, dois flutes e fruta da época com chocolate quente.",
+        "priceCents": 29000,
+        "durationMinutes": 180,
+        "imageUrl": null,
+        "active": false,
+        "requiresContact": true,
+        "qualifiedStaffKeys": [],
+        "sourceImage": "WhatsApp Image 2026-11-25 at 11.15.55.jpeg",
+        "needsReview": true,
+        "reviewNotes": "Requer 2 participantes; confirmar capacidade e preço. Ritual completo com hidromassagem; não confundir nem fundir com a massagem de nome semelhante. Confirmar participantes e recursos necessários; manter contacto prévio até validar a capacidade do ritual.",
+        "navigationCategory": "spa",
+        "sourceCategoryKey": "rituais-esteticos",
+        "sourceImageOriginal": "image(20261125-112414).png"
+      },
+      "comparison": {
+        "status": "new_or_possible_duplicate",
+        "candidates": [],
+        "possibleDuplicates": [],
+        "differences": [],
+        "missingFields": [
+          "imageUrl",
+          "qualifiedStaffKeys"
+        ]
+      },
+      "approvedTreatmentId": null,
+      "approvedCategoryId": null,
+      "approvedStaffIds": [],
+      "approved": false
+    }
+  ],
+  "sourceSha256": "cbe849ab4f5402fb3bca97c6d5ac8dfcf948ccc8d319d879db20ea5ec25ab734"
+}

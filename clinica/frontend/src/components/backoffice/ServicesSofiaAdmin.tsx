@@ -7,6 +7,7 @@ import { addTreatment, getAllTreatments, getCategories, getStaff, setTreatmentAc
 import { useAuth } from '@/lib/auth';
 import { useCatalog } from '@/lib/catalog';
 import '@/styles/sofia-services.css';
+import {serviceArea,treatmentAreas} from '@/lib/treatment-navigation';
 
 const columns: Column[] = [
   { key: 'name', label: 'Nome' }, { key: 'duration', label: 'Duração (min)' },
@@ -33,7 +34,7 @@ export default function ServicesSofiaAdmin() {
   const rows = useMemo(() => services.map(s => ({
     ...s, duration: s.durationMinutes, price: s.priceCents / 100,
     priceDisplay: s.priceCents === 0 ? 'Sob consulta' : (s.priceCents / 100).toLocaleString('pt-PT', {style:'currency',currency:'EUR'}),
-    category: categories.find(c=>c.id===s.categoryId)?.name ?? 'Sem categoria'
+    category: treatmentAreas.find(area=>area.key===serviceArea(s,categories))?.name ?? categories.find(c=>c.id===s.categoryId)?.name ?? 'Sem categoria'
   })), [services, categories]);
   async function save(data: NewTreatment, id?: string) {
     if (id) await updateTreatment(token, Number(id), data);

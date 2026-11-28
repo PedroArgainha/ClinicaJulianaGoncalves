@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -54,7 +53,7 @@ public class StaffController {
             String customerName,
             String customerEmail,
             String customerPhone,
-            Instant createdAt, Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle) {}
+            Instant createdAt, Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle, String notes) {}
 
     public record BookingStats(long today, long thisWeek, long createdToday) {}
 
@@ -119,6 +118,33 @@ public class StaffController {
         }
         return bookings.findGlobalInRange(BookingStatus.CONFIRMED, from, to)
                 .stream().map(StaffController::view).toList();
+    }
+
+    public record BookingPage(List<BookingView> items, int page, int size, boolean hasNext, boolean hasPrevious, Instant asOf) {}
+
+    /** Listagem limitada no SQL; a Agenda continua a usar o endpoint por intervalo. */
+    @GetMapping("/bookings/page")
+    @Transactional(readOnly=true)
+    public BookingPage reservationsPage(@RequestParam(required=false) Instant from,
+            @RequestParam(required=false) Instant to, @RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="20") int size, @RequestParam(defaultValue="desc") String order,
+            @RequestParam(defaultValue="") String search, @RequestParam(required=false) Instant asOf) {
+        LocalDate today=LocalDate.now(props.zone());
+        Instant minimum=today.atStartOfDay(props.zone()).toInstant();
+        Instant maximum=today.plusMonths(1).plusDays(1).atStartOfDay(props.zone()).toInstant();
+        Instant start=from==null?minimum:from,end=to==null?maximum:to;
+        if(start.isBefore(minimum)||end.isAfter(maximum)||!start.isBefore(end))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Escolha um período entre hoje e o mesmo dia do próximo mês.");
+        if(page<0||page>10000||size<1||size>20||!(order.equals("asc")||order.equals("desc"))||search.length()>200)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Paginação ou pesquisa inválida.");
+        Instant now=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        Instant snapshot=asOf==null?now:asOf;
+        if(snapshot.isAfter(now))throw new ApiException(HttpStatus.BAD_REQUEST,"Data de consulta inválida.");
+        String pattern="%"+search.trim().toLowerCase(java.util.Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%";
+        var direction=order.equals("asc")?org.springframework.data.domain.Sort.Direction.ASC:org.springframework.data.domain.Sort.Direction.DESC;
+        var pageable=org.springframework.data.domain.PageRequest.of(page,size,org.springframework.data.domain.Sort.by(direction,"createdAt","id"));
+        var result=bookings.findReservationsPage(BookingStatus.CONFIRMED,start,end,snapshot,pattern,pageable);
+        return new BookingPage(result.getContent().stream().map(StaffController::view).toList(),page,size,result.hasNext(),result.hasPrevious(),snapshot);
     }
 
     public record NewBookingCount(long count, Instant asOf) {}
@@ -217,10 +243,10 @@ public class StaffController {
                 b.getCustomerName(),
                 b.getCustomerEmail(),
                 b.getCustomerPhone(),
-                b.getCreatedAt(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle());
+                b.getCreatedAt(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle(), b.getNotes());
     }
 
     private static Long id(Authentication auth) {
-        return Long.valueOf(((Jwt) auth.getPrincipal()).getSubject());
+        return Long.valueOf(auth.getName());
     }
 }

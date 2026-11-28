@@ -1,7 +1,7 @@
 # Centro Clínico Juliana Gonçalves: site e marcações
 
 Site com página inicial (serviços por categoria, espaço e contactos) e marcação online por serviço.
-Cada serviço pertence a uma colaboradora, e cada colaboradora tem o seu login.
+Os serviços têm colaboradoras habilitadas que determinam a capacidade da agenda geral; cada colaboradora tem um acesso individual.
 
 - **Frontend:** React 19 + TypeScript + Tailwind v4 (Vite) em `frontend/`
 - **Backend:** Spring Boot 3, Java 21 em `backend/`
@@ -12,11 +12,9 @@ Cada serviço pertence a uma colaboradora, e cada colaboradora tem o seu login.
 **Cliente** (sem conta): escolhe o serviço, o dia e a hora e indica nome e email. Recebe um email de confirmação,
 e a colaboradora do serviço recebe um aviso de nova marcação.
 
-**Colaboradora** (`/entrada`): vê as suas marcações, cancela (a cliente é avisada por email) e define as horas
-em que atende em cada dia da semana.
+**Colaboradora** (`/entrada`): consulta a visão geral, a agenda geral e as marcações. O acesso exige palavra-passe e verificação por email num dispositivo sem confiança válida.
 
-**Dona** (role `OWNER`, também é colaboradora): além do acima, cria colaboradoras e serviços, escolhe a categoria
-e a foto de cada serviço e associa-o a uma colaboradora.
+**Dona** (role `OWNER`, também presta serviços): gere serviços, horários, campanhas e acessos. Convida colaboradoras por email, sem definir palavras-passe de outras pessoas. O backend impõe `STAFF` às contas criadas nesta área.
 
 **Categorias:** Medicina Tradicional Chinesa, Estética Avançada (inclui bronzeado e rituais SPA) e Terapias Energéticas.
 Na página inicial, cada categoria é um mosaico; ao clicar, os serviços aparecem por baixo com foto, descrição,
@@ -45,7 +43,7 @@ O perfil `dev` cria dados de exemplo (só quando a base de dados está vazia; pa
 | Colaboradora | ines@clinica.local | demo12345 |
 | Colaboradora | joana@clinica.local | demo12345 |
 
-Sem SMTP configurado, os emails aparecem no log do backend.
+Sem SMTP configurado, apenas os emails de reservas aparecem no log. O login por email e os convites falham de forma segura, sem escrever códigos ou links nos logs. A recuperação responde sempre de forma genérica e não permite entrar sem concluir a verificação.
 
 Testes do backend (usam H2, sem precisar de PostgreSQL): `cd backend && mvn test`.
 
@@ -83,7 +81,7 @@ cerca de €4–6 por mês** (confirmar o valor final com IVA na compra).
 
 ## Antes de ir para produção
 
-- Limitar tentativas de login e de marcação (por exemplo no Caddy ou com um filtro no Spring).
+- O login e a verificação já têm limites persistentes por conta/origem. Acrescentar limites de tráfego e marcações no proxy, de acordo com o alojamento.
 - Página de política de privacidade (RGPD): guardam-se nomes e emails de clientes. O Google Maps só carrega depois de a pessoa aceitar os conteúdos externos no aviso de cookies.
 - Ligação de cancelamento/alteração no email para a cliente.
 - Lembrete por email na véspera.
@@ -118,3 +116,65 @@ com base no catálogo atual. As novas reservas preservam preço habitual, descon
 preço acordado e contexto da campanha, mesmo após alterações ou eliminação desta.
 Estes valores representam o acordo da reserva; não foi implementado processamento
 de pagamentos. A pré-visualização reutiliza a apresentação pública da campanha.
+
+### Marcação pública
+
+A página de marcação reutiliza o fluxo visual AppointmentPopup da Sofia: seleção de
+serviço, faixa de dias por mês, grelha de horários, dados do cliente e confirmação.
+Não existe escolha nem atribuição de profissional. O endpoint público
+`GET /api/services/{id}/availability?date=YYYY-MM-DD` devolve apenas os horários e a
+sua disponibilidade, sem dados de reservas ou clientes; os horários sem capacidade
+aparecem a cinzento e não podem ser escolhidos. O endpoint `/slots` mantém o formato
+anterior e continua a devolver apenas horas livres. As notas opcionais (até 2000
+caracteres) são persistidas pela migration V10 e podem ser consultadas pela equipa.
+A confirmação continua a validar disponibilidade e preços promocionais no servidor.
+
+### Lista de marcações e navegação móvel
+
+A listagem usa `GET /api/staff/me/bookings/page`, com páginas até 20 reservas
+confirmadas, ordenadas por criação. O servidor limita as datas de tratamento a
+hoje até ao mesmo dia do mês seguinte (Europe/Lisbon, último dia inclusivo).
+A pesquisa e a paginação são executadas na base de dados; cada navegação mantém
+uma referência `asOf` para excluir novas entradas posteriores à primeira página.
+A migration V11 acrescenta um índice para a ordenação e contagem por criação.
+O endpoint por intervalo mantém-se disponível para a agenda diária/semanal/mensal.
+
+As reservas novas são destacadas com base na consulta anterior, por conta e
+navegador. A referência só avança após um pedido bem-sucedido. O destaque mantém-se
+nas páginas da mesma visita. O header móvel tem o menu sem moldura, recolhe ao
+descer e reaparece ao subir; na agenda, a ação Nova marcação está nesse header.
+
+
+## Acessos, verificação por email e dispositivos de confiança
+
+A migração `V12__email_authentication.sql` preserva as contas existentes e acrescenta credenciais revogáveis, limites de tentativas e auditoria. Todas as contas existentes passam a exigir código por email no próximo login; os JWT antigos deixam de ser aceites. A migração não é aplicada por esta edição: será executada pelo Flyway quando o backend atualizado arrancar.
+
+- `/api/auth/login` verifica palavra-passe e conta ativa, mas entrega apenas um desafio. Só `/api/auth/verify` cria a sessão após o código correto. A exceção é um dispositivo previamente confirmado e ainda válido, que continua a exigir a palavra-passe.
+- Código de 6 dígitos: 5 minutos, utilização única, no máximo 5 tentativas por desafio, limites adicionais por conta/IP. O reenvio exige 60 segundos, invalida o código anterior e não repõe as tentativas. Um desafio não pode ser prolongado indefinidamente.
+- Sessão: identificador opaco aleatório de 256 bits em cookie `HttpOnly`, `Secure`, `SameSite=Strict`; na base de dados guarda-se apenas o hash. Expira após 30 minutos sem pedidos de atividade ou 12 horas no total. As consultas automáticas de novas reservas e de identidade não prolongam a sessão.
+- Confiança no dispositivo: opção explícita, desligada por defeito. Cookie separado, com hash no servidor, até 60 dias desde a confirmação original. O identificador roda ao ser usado, sem prolongar a data limite. A confiança não equivale a uma sessão aberta. Terminar sessão neste dispositivo remove também a confiança nele.
+- A autenticação é restaurada por `/api/auth/me`; não se guardam credenciais no `localStorage`. Todos os pedidos de escrita, incluindo login e reservas públicas, usam o token CSRF obtido por `/api/auth/csrf`.
+- Só `OWNER` pode criar/gerir contas. Alterações de acessos exigem verificação por email feita há menos de 5 minutos; um login por dispositivo de confiança não dispensa essa confirmação. A interface pede o código e repete a operação apenas depois da validação.
+- Convites: 24 horas, uso único, conta pendente sem acesso/capacidade até confirmar e definir palavra-passe. Reenviar invalida o convite anterior; cancelar revoga-o. O backend ignora qualquer perfil/palavra-passe enviado na criação e atribui sempre `STAFF`.
+- Recuperação: `/entrada` → “Esqueci-me da palavra-passe”. Link de 30 minutos, resposta genérica, palavra-passe mínima de 12 caracteres (máximo de 72 bytes para BCrypt). A alteração revoga sessões, confiança e desafios anteriores. Não inicia sessão automaticamente; exige novo login e código.
+- Alterar o email de uma colaboradora termina os acessos atuais e exige aceitar um convite no novo endereço. A proprietária não pode ser editada nesta área. A recuperação do acesso da proprietária usa o email dela; se também perder o email, é necessária intervenção operacional autenticada fora do site.
+- “Terminar em todos os dispositivos” revoga todas as sessões e a confiança da própria conta. Na lista de colaboradoras, “Terminar sessões” faz o mesmo para a conta selecionada. Desativar uma conta preserva o histórico e revoga acessos e desafios; reativar não recupera tokens anteriores.
+- Os registos de auditoria não contêm palavras-passe, códigos nem tokens. A limpeza horária remove credenciais expiradas há mais de um dia, contadores antigos e auditoria com mais de 180 dias. Os limites de tentativas usam transações independentes para persistirem mesmo quando o login falha.
+
+### Configuração antes de usar
+
+1. Configurar SMTP real (`SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`) e remetente autorizado (`MAIL_FROM`). Em produção, usar TLS e configurar SPF/DKIM/DMARC no fornecedor do email. O envio de código/convite falha com erro explícito quando não há entrega SMTP; a recuperação não revela se o email existe e permite repetir o pedido mais tarde. Não há bypass de códigos em desenvolvimento.
+2. Definir `AUTH_PUBLIC_URL` com o endereço HTTPS real, sem barra final, por exemplo `https://clinicajulianagoncalves.pt`. Os links nunca usam o cabeçalho `Host`. O Compose de produção exige este valor e força cookies seguros.
+3. Manter `JWT_SECRET` forte e estável (pelo menos 32 caracteres aleatórios; `openssl rand -base64 48`). O nome da variável foi preservado por compatibilidade: agora protege o hash autenticado dos códigos; não emite JWT. Nunca guardar o valor no Git.
+4. Confirmar que as duas contas existentes têm emails reais e acessíveis antes de atualizar produção. As contas `.local` do perfil `dev` só funcionam com um servidor SMTP de testes que capture as mensagens. O perfil `dev` permite cookies sem `Secure` apenas para HTTP local; não usar este perfil em produção.
+5. Fazer backup da base de dados, publicar backend e frontend em conjunto, e testar entrega, convite, login, recuperação e desativação. Proteger o acesso direto ao backend e confiar nos cabeçalhos encaminhados apenas pelo proxy controlado; este deve remover cabeçalhos enviados pelo cliente.
+
+O email é uma proteção adicional sujeita à segurança da caixa de correio e a phishing. A solução não implementa passkeys ou aplicações TOTP. Proteger também os emails da equipa com MFA. Os testes cobrem permissões, CSRF, expiração, uso único, concorrência, revogação e criação obrigatória como `STAFF`; isto não substitui uma auditoria completa da aplicação e do alojamento.
+
+### Entrada automática para testes locais
+
+No perfil `dev`, abrir `http://localhost:5173/painel` entra automaticamente como a proprietária configurada em `app.owner-email`. Não é necessário login nem SMTP para consultar/gerir o backoffice. A conta tem de existir e estar ativa; se o email configurado não existir e houver exatamente uma proprietária ativa na base de desenvolvimento, o atalho usa essa conta. Se houver várias, exige o email configurado. O atalho não cria contas nem altera as suas palavras-passe. CSRF e as permissões do backend continuam ativos.
+
+Este atalho só é registado com o perfil `dev`, sem `prod`/`production`, e `app.auth.local-access=true`. O backend fica ligado exclusivamente a `127.0.0.1`; o atalho recusa origens, hosts e ligações de rede externos. Não expor os servidores de desenvolvimento através de túneis ou proxies públicos. O arranque falha se tentarem ativá-lo sem a configuração local obrigatória.
+
+Para testar o login real e o 2FA no próprio ambiente local, arrancar com `APP_AUTH_LOCAL_ACCESS=false` e configurar SMTP. Nos restantes perfis, incluindo `test` e produção, o atalho não existe e mantém-se o login completo. O logout em modo automático não impede a entrada seguinte, porque cada pedido local volta a identificar a conta de testes.

@@ -11,3 +11,5 @@
 .home-banner .swiper-button-next { right: 40px; }
 .home-banner .swiper-button-prev { left: 40px; }
 .home-banner .swiper-button-next::after, .home-banner .swiper-button-prev::after { font-weight: 300; }
+
+.space-carousel .swiper-button-next, .space-carousel .swiper-button-prev { color: #FFFFFF; --swiper-navigation-size: 22px; }

@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+@org.springframework.context.annotation.Import(AuthTestSupport.Config.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -44,20 +45,19 @@ class StaffManagementIntegrationTest {
         return json.readTree(result.andReturn().getResponse().getContentAsString());
     }
     private String login(String email, String password) throws Exception {
-        return body(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email",email,"password",password))))
-                .andExpect(status().isOk())).get("token").asText();
+        return AuthTestSupport.login(mvc,json,email,password);
     }
     private String ownerToken() throws Exception { return login("dona@teste.local","palavra-passe-teste"); }
     private long ownerId() { return staff.findByEmailIgnoreCase("dona@teste.local").orElseThrow().getId(); }
     private JsonNode createStaff(String token, String suffix) throws Exception {
-        return body(mvc.perform(post("/api/owner/staff").header("Authorization","Bearer "+token)
+        var created=body(mvc.perform(post("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
-                        "name","Teste "+suffix,"email",suffix+"@example.test","password","password123","role","OWNER"))))
+                        "name","Teste "+suffix,"email",suffix+"@example.test","password","password12345","role","OWNER"))))
                 .andExpect(status().isCreated()));
+        AuthTestSupport.accept(mvc,json,suffix+"@example.test","password12345");return created;
     }
     private ResultActions patchStaff(String token, long id, Map<String,?> values) throws Exception {
-        return mvc.perform(patch("/api/owner/staff/{id}",id).header("Authorization","Bearer "+token)
+        return mvc.perform(patch("/api/owner/staff/{id}",id).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(values)));
     }
     private Map<String,Object> serviceBody(String name, List<Long> ids) throws Exception {
@@ -65,7 +65,7 @@ class StaffManagementIntegrationTest {
         return Map.of("name",name,"description","","durationMinutes",60,"priceCents",4500,"staffIds",ids,"categoryId",category,"imageUrl","");
     }
     private long createService(String token, String name, List<Long> ids) throws Exception {
-        return body(mvc.perform(post("/api/owner/treatments").header("Authorization","Bearer "+token)
+        return body(mvc.perform(post("/api/owner/treatments").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(serviceBody(name,ids))))
                 .andExpect(status().isCreated())).get("id").asLong();
     }
@@ -88,9 +88,9 @@ class StaffManagementIntegrationTest {
     void ownerOnlyCreatesStaffAndCannotManageOwnerAccounts() throws Exception {
         String owner=ownerToken(), worker=login("ines@clinica.local","demo12345");
         mvc.perform(get("/api/owner/staff")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/owner/staff").header("Authorization","Bearer "+worker)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/owner/staff").header("Authorization","Bearer "+worker)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Teste\",\"email\":\"x@example.test\",\"password\":\"password123\"}"))
+        mvc.perform(get("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",worker))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/owner/staff").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",worker))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Teste\",\"email\":\"x@example.test\",\"password\":\"password12345\"}"))
                 .andExpect(status().isForbidden());
         JsonNode created=createStaff(owner,"owner-injection");
         long id=created.get("id").asLong();
@@ -107,19 +107,22 @@ class StaffManagementIntegrationTest {
     void removingAccessAndChangingPasswordRevokeExistingSessions() throws Exception {
         String owner=ownerToken();
         long id=createStaff(owner,"revoke").get("id").asLong();
-        String original=login("revoke@example.test","password123");
-        mvc.perform(get("/api/staff/me").header("Authorization","Bearer "+original)).andExpect(status().isOk());
+        String original=login("revoke@example.test","password12345");
+        mvc.perform(get("/api/staff/me").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",original))).andExpect(status().isOk());
         patchStaff(owner,id,Map.of("active",false)).andExpect(status().isOk());
-        mvc.perform(get("/api/staff/me").header("Authorization","Bearer "+original)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/staff/me").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",original))).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"revoke@example.test\",\"password\":\"password123\"}")).andExpect(status().isUnauthorized());
+                .content("{\"email\":\"revoke@example.test\",\"password\":\"password12345\"}")).andExpect(status().isUnauthorized());
         patchStaff(owner,id,Map.of("active",true)).andExpect(status().isOk());
-        mvc.perform(get("/api/staff/me").header("Authorization","Bearer "+original)).andExpect(status().isUnauthorized());
-        String reactivated=login("revoke@example.test","password123");
-        patchStaff(owner,id,Map.of("password","newpassword123")).andExpect(status().isOk());
-        mvc.perform(get("/api/staff/me").header("Authorization","Bearer "+reactivated)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/staff/me").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",original))).andExpect(status().isUnauthorized());
+        String reactivated=login("revoke@example.test","password12345");
+        patchStaff(owner,id,Map.of("password","newpassword123")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/recover").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"revoke@example.test\"}")).andExpect(status().isOk());
+        String resetToken=AuthTestSupport.links.get("revoke@example.test").split("token=")[1];
+        mvc.perform(post("/api/auth/set-password").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("token",resetToken,"password","newpassword123","invitation",false)))).andExpect(status().isOk());
+        mvc.perform(get("/api/staff/me").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",reactivated))).andExpect(status().isUnauthorized());
         String updated=login("revoke@example.test","newpassword123");
-        mvc.perform(get("/api/staff/me").header("Authorization","Bearer "+updated)).andExpect(status().isOk());
+        mvc.perform(get("/api/staff/me").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",updated))).andExpect(status().isOk());
         assertTrue(staff.existsById(id));
     }
 
@@ -147,15 +150,15 @@ class StaffManagementIntegrationTest {
         assertFalse(hasSlot(shared,day,starts.plusSeconds(1800)));
         assertTrue(hasSlot(shared,day,starts.plusSeconds(7200)),"A sobrelotação antiga não bloqueia horas sem sobreposição.");
         mvc.perform(get("/api/services/{id}/slots",exclusive).param("date",day.toString())).andExpect(status().isNotFound());
-        JsonNode updated=body(mvc.perform(put("/api/owner/treatments/{id}",shared).header("Authorization","Bearer "+owner)
+        JsonNode updated=body(mvc.perform(put("/api/owner/treatments/{id}",shared).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(serviceBody("Nome alterado",members))))
                 .andExpect(status().isOk()));
         assertEquals(2,updated.get("staffIds").size(),"O formulário recebe também associações inativas existentes.");
-        mvc.perform(put("/api/owner/treatments/{id}",shared).header("Authorization","Bearer "+owner)
+        mvc.perform(put("/api/owner/treatments/{id}",shared).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(serviceBody("Sem habilitadas",List.of()))))
                 .andExpect(status().isBadRequest());
         List<Long> reduced=List.of(ownerId());
-        mvc.perform(put("/api/owner/treatments/{id}",shared).header("Authorization","Bearer "+owner)
+        mvc.perform(put("/api/owner/treatments/{id}",shared).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(serviceBody("Só Juliana",reduced))))
                 .andExpect(status().isOk());
         em.flush();em.clear();

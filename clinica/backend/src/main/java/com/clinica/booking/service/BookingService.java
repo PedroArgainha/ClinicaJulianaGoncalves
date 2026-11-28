@@ -53,11 +53,18 @@ public class BookingService {
     @Transactional
     public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone,
             boolean reminderRequested, Long campaignOfferId, Integer expectedPriceCents) {
+        return book(treatmentId,startsAt,customerName,customerEmail,customerPhone,reminderRequested,campaignOfferId,expectedPriceCents,null);
+    }
+
+    @Transactional
+    public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone,
+            boolean reminderRequested, Long campaignOfferId, Integer expectedPriceCents, String notes) {
+        if(notes!=null && notes.length()>2000)throw new ApiException(HttpStatus.BAD_REQUEST,"As notas podem ter até 2000 caracteres.");
         // Ler habilitações e estado das contas apenas depois de obter o lock comum.
         staff.lockAllForBooking();
         Treatment treatment = treatments
                 .findWithStaffById(treatmentId)
-                .filter(t -> t.isActive() && t.getQualifiedStaff().stream().anyMatch(Staff::isActive))
+                .filter(t -> t.isOnlineBookable())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
 
         String email = customerEmail == null ? "" : customerEmail.trim();
@@ -85,6 +92,7 @@ public class BookingService {
         booking.setCustomerEmail(email.isBlank()?null:email);
         booking.setCustomerPhone(phone.isBlank()?null:phone);
         booking.setReminderRequested(reminderRequested);
+        booking.setNotes(notes==null||notes.isBlank()?null:notes.trim());
         quote.recordOn(booking);
         booking = bookings.save(booking);
 
@@ -118,8 +126,11 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ApiException(HttpStatus.CONFLICT, "Não é possível editar uma reserva cancelada.");
         }
+        if(!Objects.equals(booking.getCustomerName(),customerName.trim())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,"O nome do cliente não pode ser alterado numa reserva existente.");
+        }
         Treatment treatment = treatments.findWithStaffById(treatmentId)
-                .filter(t -> t.isActive() && t.getQualifiedStaff().stream().anyMatch(Staff::isActive))
+                .filter(t -> t.isOnlineBookable())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço indisponível."));
         boolean changedTreatment=!Objects.equals(booking.getTreatment().getId(),treatmentId);
         if(!changedTreatment && booking.getCampaignOfferId()!=null) {
@@ -141,7 +152,6 @@ public class BookingService {
         booking.setTreatment(treatment);
         booking.setStartsAt(startsAt);
         booking.setEndsAt(startsAt.plus(Duration.ofMinutes(treatment.getDurationMinutes())));
-        booking.setCustomerName(customerName.trim());
         booking.setCustomerEmail(email.isBlank() ? null : email);
         booking.setCustomerPhone(phone.isBlank() ? null : phone);
         return booking;

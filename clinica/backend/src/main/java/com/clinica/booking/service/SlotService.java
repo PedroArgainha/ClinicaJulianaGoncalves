@@ -11,8 +11,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class SlotService {
     public record Slot(Instant startsAt, String label) {}
+    public record SlotAvailability(Instant startsAt, String label, boolean available, String reason) {}
     public record Day(LocalDate date, int free) {}
     private record Task(Instant from, Instant to, Set<Long> qualified) {}
+    private record StaffDay(Long id, int day) {}
 
     private final AvailabilityRepository availability;
     private final BookingRepository bookings;
@@ -29,6 +31,27 @@ public class SlotService {
 
     /** Ao editar uma reserva, a própria reserva não deve ocupar a sua vaga. */
     public List<Slot> freeSlots(Treatment treatment, LocalDate date, Long excludeBookingId) {
+        return slotAvailability(treatment,date,excludeBookingId).stream().filter(SlotAvailability::available)
+                .map(s->new Slot(s.startsAt(),s.label())).toList();
+    }
+
+    public List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date) {
+        return slotAvailability(treatment,date,null);
+    }
+
+    private List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date, Long excludeBookingId) {
+        return slotAvailability(treatment,date,excludeBookingId,new HashMap<>());
+    }
+
+    /** Cache local ao cálculo: nunca reutiliza disponibilidade entre pedidos. */
+    private List<Availability> staffWindows(Map<StaffDay,List<Availability>> cache,Long id,LocalDate date) {
+        StaffDay key=new StaffDay(id,date.getDayOfWeek().getValue());
+        return cache.computeIfAbsent(key,k->availability.findByStaffIdAndDayOfWeek(k.id(),k.day()));
+    }
+
+    private List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date, Long excludeBookingId,
+            Map<StaffDay,List<Availability>> staffWindows) {
+        if(!treatment.isOnlineBookable())return List.of();
         List<ClinicScheduleService.TimeWindow> clinicWindows = clinicSchedule.effectiveWindows(date);
         if (clinicWindows.isEmpty()) return List.of();
         ZoneId zone=props.zone();
@@ -43,19 +66,23 @@ public class SlotService {
         int duration=treatment.getDurationMinutes();
         int step=Math.max(5,props.slotStepMinutes());
         Instant earliest=Instant.now().plus(Duration.ofHours(props.minNoticeHours()));
-        TreeMap<Instant,Slot> slots=new TreeMap<>();
+        TreeMap<Instant,SlotAvailability> slots=new TreeMap<>();
+        Set<Long> qualified=ids(treatment);
         for(Staff person:treatment.getQualifiedStaff()){
             if(!person.isActive())continue;
-            for(Availability w:availability.findByStaffIdAndDayOfWeek(person.getId(),date.getDayOfWeek().getValue())){
+            for(Availability w:staffWindows(staffWindows,person.getId(),date)){
                 for (ClinicScheduleService.TimeWindow clinicWindow : clinicWindows) {
                     int from=Math.max(minutes(w.getStartTime()), minutes(LocalTime.parse(clinicWindow.start())));
                     int to=Math.min(minutes(w.getEndTime()), minutes(LocalTime.parse(clinicWindow.end())));
                     for(int m=from;m+duration<=to;m+=step){
                         ZonedDateTime local=date.atStartOfDay(zone).plusMinutes(m);
                         Instant begins=local.toInstant();Instant ends=begins.plus(Duration.ofMinutes(duration));
-                        if(begins.isBefore(earliest))continue;
-                        Task candidate=new Task(begins,ends,ids(treatment));
-                        if(canSchedule(date,occupied,candidate))slots.put(begins,new Slot(begins,local.toLocalTime().toString()));
+                        if(slots.containsKey(begins))continue;
+                        boolean tooEarly=begins.isBefore(earliest);
+                        Task candidate=new Task(begins,ends,qualified);
+                        boolean available=!tooEarly && canSchedule(date,occupied,candidate,staffWindows);
+                        slots.put(begins,new SlotAvailability(begins,local.toLocalTime().toString(),available,
+                                available?null:tooEarly?"UNAVAILABLE":"BUSY"));
                     }
                 }
             }
@@ -63,7 +90,7 @@ public class SlotService {
         return new ArrayList<>(slots.values());
     }
 
-    private boolean canSchedule(LocalDate date,List<Task> occupied,Task candidate){
+    private boolean canSchedule(LocalDate date,List<Task> occupied,Task candidate,Map<StaffDay,List<Availability>> staffWindows){
         // Só o grupo ligado por sobreposições afeta a vaga pedida. Uma reserva antiga
         // sem capacidade após remover um acesso não deve bloquear outras horas do dia.
         List<Task> tasks=new ArrayList<>();tasks.add(candidate);
@@ -85,7 +112,7 @@ public class SlotService {
             if(!local.equals(date))continue;
             List<Long> members=new ArrayList<>();
             for(Long id:task.qualified){
-                for(Availability w:availability.findByStaffIdAndDayOfWeek(id,date.getDayOfWeek().getValue())){
+                for(Availability w:staffWindows(staffWindows,id,date)){
                     Instant wStart=ZonedDateTime.of(date,w.getStartTime(),props.zone()).toInstant();
                     Instant wEnd=ZonedDateTime.of(date,w.getEndTime(),props.zone()).toInstant();
                     if(!task.from.isBefore(wStart) && !task.to.isAfter(wEnd)) {members.add(id);break;}
@@ -116,7 +143,12 @@ public class SlotService {
 
     public List<Day> freeDays(Treatment treatment,LocalDate from,int days){
         int n=Math.min(Math.max(days,1),60);List<Day> result=new ArrayList<>();
-        for(int i=0;i<n;i++){LocalDate d=from.plusDays(i);result.add(new Day(d,freeSlots(treatment,d).size()));}
+        Map<StaffDay,List<Availability>> staffWindows=new HashMap<>();
+        for(int i=0;i<n;i++){
+            LocalDate d=from.plusDays(i);
+            int count=(int)slotAvailability(treatment,d,null,staffWindows).stream().filter(SlotAvailability::available).count();
+            result.add(new Day(d,count));
+        }
         return result;
     }
     private static Set<Long> ids(Treatment t){Set<Long> ids=new HashSet<>();for(Staff s:t.getQualifiedStaff())if(s.isActive())ids.add(s.getId());return ids;}
