@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/backoffice/ui/dialog';
 import MonthCalendar from '@/components/backoffice/MonthCalendar';
 import { useAuth } from '@/lib/auth';
 import {
-  getClinicEffective, resetClinicOverride, saveClinicOverrides,
+  getClinicEffective, resetClinicOverride, saveClinicOverrides, getSchedulePeople, getStaffAbsences, createStaffAbsence, deleteStaffAbsence, type SchedulePerson, type StaffAbsence,
   type ClinicEffectiveDay, type ClinicTimeWindow,
 } from '@/lib/api';
 
@@ -50,6 +50,17 @@ function TimeWindows({ windows, onChange }: { windows: ClinicTimeWindow[]; onCha
 export default function ClinicHours() {
   const { session, signOut } = useAuth();
   const token = session?.token ?? '';
+  const authenticated = !!session;
+  const requestId = useRef(0);
+  const [people,setPeople]=useState<SchedulePerson[]>([]);
+  const [absences,setAbsences]=useState<StaffAbsence[]>([]);
+  const [absenceOpen,setAbsenceOpen]=useState(false);
+  const [absenceDate,setAbsenceDate]=useState(formatDate(new Date()));
+  const [personId,setPersonId]=useState('');
+  const [allDay,setAllDay]=useState(true);
+  const [absenceStart,setAbsenceStart]=useState('10:00');
+  const [absenceEnd,setAbsenceEnd]=useState('13:00');
+  const [absenceError,setAbsenceError]=useState('');
   const today = formatDate(new Date());
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [days, setDays] = useState<ClinicEffectiveDay[]>([]);
@@ -66,20 +77,24 @@ export default function ClinicHours() {
   const [periodError, setPeriodError] = useState('');
 
   const load = useCallback(async () => {
-    if (!token) return;
+    if (!authenticated) { setLoading(false); return; }
+    const current = ++requestId.current;
     setLoading(true);
     const from = formatDate(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = formatDate(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     try {
-      setDays(await getClinicEffective(token, from, to));
+      const [calendar, team, away] = await Promise.all([getClinicEffective(token, from, to), getSchedulePeople(), getStaffAbsences(from,to)]);
+      if(current !== requestId.current)return;
+      setDays(calendar);setPeople(team);setAbsences(away);
       setError('');
     } catch (cause) {
+      if(current !== requestId.current)return;
       if ((cause as { status?: number }).status === 401) signOut();
       setError((cause as Error).message);
     } finally {
-      setLoading(false);
+      if(current === requestId.current)setLoading(false);
     }
-  }, [month, signOut, token]);
+  }, [month, signOut, token, authenticated]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -95,7 +110,7 @@ export default function ClinicHours() {
   };
 
   async function saveSelected() {
-    if (!token || !selected) return;
+    if (!authenticated || !selected) return;
     setSaving(true);
     setDialogError('');
     try {
@@ -117,7 +132,7 @@ export default function ClinicHours() {
   }
 
   async function resetSelected() {
-    if (!token || !selected) return;
+    if (!authenticated || !selected) return;
     setSaving(true);
     setDialogError('');
     try {
@@ -133,7 +148,7 @@ export default function ClinicHours() {
   }
 
   async function closePeriod() {
-    if (!token) return;
+    if (!authenticated) return;
     setSaving(true);
     setPeriodError('');
     try {
@@ -152,13 +167,28 @@ export default function ClinicHours() {
     }
   }
 
+  function openAbsence(date: string) {
+    setAbsenceDate(date);setPersonId(people[0]?String(people[0].id):'');setAllDay(true);setAbsenceError('');setAbsenceOpen(true);
+  }
+  async function saveAbsence() {
+    setSaving(true);setAbsenceError('');
+    try {
+      await createStaffAbsence({staffId:Number(personId),date:absenceDate,start:allDay?'00:00':absenceStart,end:allDay?'23:59':absenceEnd});
+      setAbsenceOpen(false);toast.success('Ausência guardada.');await load();
+    }catch(cause){setAbsenceError((cause as Error).message);}finally{setSaving(false);}
+  }
+  async function removeAbsence(id:number) {
+    setSaving(true);setDialogError('');
+    try{await deleteStaffAbsence(id);toast.success('Ausência removida.');await load();}catch(cause){setDialogError((cause as Error).message);}finally{setSaving(false);}
+  }
+
   return <div className="mx-auto max-w-[1400px] pb-12">
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="text-2xl font-semibold text-[#1F1C19]">Horários</h1>
         <p className="mt-1 text-sm text-[#88776A]">Selecione um dia para alterar o horário de funcionamento.</p>
       </div>
-      <button type="button" className={button} onClick={() => { setPeriodError(''); setPeriodStart(today); setPeriodEnd(today); setPeriodOpen(true); }}>Encerrar período</button>
+      <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={loading || !people.length} onClick={()=>openAbsence(today)}>Ausência de colaboradora</button><button type="button" className={button} onClick={() => { setPeriodError(''); setPeriodStart(today); setPeriodEnd(today); setPeriodOpen(true); }}>Encerrar período</button></div>
     </header>
 
     {error && <p role="alert" className="mb-4 border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -175,6 +205,7 @@ export default function ClinicHours() {
               : 'bg-white hover:bg-[#F7F3EE]';
           return <button key={date} type="button" disabled={loading || !schedule} onClick={() => selectDay(date)} aria-label={`${longDate(date)}${label ? `, ${label}` : ''}`} className={`${cellClass} ${cellColor}`}>
             {dayNumber}
+            {absences.some(a=>a.date===date) && <span className="text-left text-[10px] text-[#795A37]">Ausências · {absences.filter(a=>a.date===date).map(a=>a.staffName).filter((name,index,names)=>names.indexOf(name)===index).join(', ')}</span>}
             {(closed || special) && <span className={`mt-auto line-clamp-2 text-left text-[10px] font-medium leading-tight sm:text-xs ${closed ? 'text-[#8F3D32]' : 'text-[#795A37]'}`}>{closed ? 'Encerrado' : `Especial · ${hours}`}</span>}
           </button>;
         }}>
@@ -200,6 +231,11 @@ export default function ClinicHours() {
           {mode === 'custom' && <TimeWindows windows={windows} onChange={setWindows}/>}
           {dialogError && <p role="alert" className="border border-red-200 bg-red-50 p-3 text-sm text-red-700">{dialogError}</p>}
         </div>
+        <section className="mt-6 border-t border-[#E6D9CA] pt-4">
+          <h3 className="mb-3 text-xs uppercase tracking-wider text-[#88776A]">Ausências de colaboradoras</h3>
+          {absences.filter(a=>a.date===selected).map(a=><div key={a.id} className="mb-2 flex items-center justify-between gap-3 text-sm text-[#68615A]"><span>{a.staffName} · {a.start.slice(0,5)==='00:00' && a.end.slice(0,5)==='23:59'?'Dia inteiro':`${shortTime(a.start)}–${shortTime(a.end)}`}</span><button type="button" className={button} disabled={saving} onClick={()=>removeAbsence(a.id)}>Remover</button></div>)}
+          <button type="button" className={button} disabled={saving || !people.length} onClick={()=>{if(selected)openAbsence(selected);}}>Adicionar ausência</button>
+        </section>
         <DialogFooter>
           <button type="button" className={button} disabled={saving} onClick={() => setSelected(null)}>Cancelar</button>
           {selectedDay?.overridden && <button type="button" className={button} disabled={saving} onClick={resetSelected}><RotateCcw size={15}/>Repor horário habitual</button>}
@@ -208,6 +244,19 @@ export default function ClinicHours() {
       </DialogContent>
     </Dialog>
 
+    <Dialog open={absenceOpen} onOpenChange={open=>{if(!saving)setAbsenceOpen(open);}}>
+      <DialogContent className="border-[#E6D9CA] bg-white">
+        <DialogHeader><DialogTitle className="!font-sans !text-xl !not-italic !text-[#1F1C19]">Ausência de colaboradora</DialogTitle><DialogDescription>A disponibilidade dos serviços será ajustada.</DialogDescription></DialogHeader>
+        <div className="mt-5 space-y-4 text-sm text-[#68615A]">
+          <label htmlFor="absence-person" className="block space-y-1">Colaboradora<select id="absence-person" aria-label="Colaboradora" className={input} value={personId} onChange={e=>setPersonId(e.target.value)}>{people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label className="block space-y-1">Dia<input className={input} type="date" value={absenceDate} onChange={e=>setAbsenceDate(e.target.value)}/></label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#93714B]" checked={allDay} onChange={e=>setAllDay(e.target.checked)}/>Dia inteiro</label>
+          {!allDay && <div className="grid grid-cols-2 gap-3"><label>Das<input className={input} type="time" value={absenceStart} onChange={e=>setAbsenceStart(e.target.value)}/></label><label>Às<input className={input} type="time" value={absenceEnd} onChange={e=>setAbsenceEnd(e.target.value)}/></label></div>}
+          {absenceError && <p role="alert">{absenceError}</p>}
+        </div>
+        <DialogFooter><button type="button" className={button} disabled={saving} onClick={()=>setAbsenceOpen(false)}>Cancelar</button><button type="button" className={primary} disabled={saving || !personId || !absenceDate} onClick={saveAbsence}>{saving?'A guardar…':'Guardar ausência'}</button></DialogFooter>
+      </DialogContent>
+    </Dialog>
     <Dialog open={periodOpen} onOpenChange={open => { if (!open && !saving) setPeriodOpen(false); }}>
       <DialogContent className="border-[#E6D9CA] bg-white">
         <DialogHeader>

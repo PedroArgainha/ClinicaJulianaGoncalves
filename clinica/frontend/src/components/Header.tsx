@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { DesktopNav } from '@/components/DesktopNav';
 import { Logo } from '@/components/Logo';
 import { MobileNav } from '@/components/MobileNav';
+import { HeaderSearch } from '@/components/HeaderSearch';
 import { useAuth } from '@/lib/auth';
 
 export function Header() {
@@ -28,6 +29,7 @@ export function Header() {
       </Link>
 
       <div className="flex items-center gap-2 justify-self-end">
+        <HeaderSearch />
         <Link
           to={session ? '/painel' : '/reservar'}
           className="inline-flex h-11 w-11 items-center justify-center text-gold-deep transition-colors hover:text-[#795A37] lg:hidden"
@@ -44,7 +46,7 @@ export function Header() {
         >
           <User size={20} strokeWidth={1.4} />
         </Link>
-        <Button asChild size="sm" className="hidden h-10 bg-[#93714B] px-5 text-sm font-bold text-white hover:bg-[#795A37] hover:text-white lg:inline-flex">
+        <Button asChild size="sm" className="hidden h-10 bg-[#93714B] px-5 text-[14px] font-semibold tracking-[0.05em] text-white hover:bg-[#795A37] hover:text-white lg:inline-flex">
           <Link to="/reservar">AGENDAR AGORA</Link>
         </Button>
       </div>

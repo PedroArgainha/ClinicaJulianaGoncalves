@@ -16,12 +16,14 @@ public class SlotService {
     private record Task(Instant from, Instant to, Set<Long> qualified) {}
     private record StaffDay(Long id, int day) {}
 
+    private final StaffAbsenceRepository absences;
     private final AvailabilityRepository availability;
     private final BookingRepository bookings;
     private final AppProperties props;
     private final ClinicScheduleService clinicSchedule;
 
-    public SlotService(AvailabilityRepository availability, BookingRepository bookings, AppProperties props, ClinicScheduleService clinicSchedule) {
+    public SlotService(AvailabilityRepository availability, BookingRepository bookings, AppProperties props, ClinicScheduleService clinicSchedule, StaffAbsenceRepository absences) {
+        this.absences=absences;
         this.availability=availability;this.bookings=bookings;this.props=props;this.clinicSchedule=clinicSchedule;
     }
 
@@ -54,6 +56,7 @@ public class SlotService {
         if(!treatment.isOnlineBookable())return List.of();
         List<ClinicScheduleService.TimeWindow> clinicWindows = clinicSchedule.effectiveWindows(date);
         if (clinicWindows.isEmpty()) return List.of();
+        List<StaffAbsence> absent=absences.findByDate(date);
         ZoneId zone=props.zone();
         Instant startDay=date.atStartOfDay(zone).toInstant();
         Instant endDay=date.plusDays(1).atStartOfDay(zone).toInstant();
@@ -80,7 +83,7 @@ public class SlotService {
                         if(slots.containsKey(begins))continue;
                         boolean tooEarly=begins.isBefore(earliest);
                         Task candidate=new Task(begins,ends,qualified);
-                        boolean available=!tooEarly && canSchedule(date,occupied,candidate,staffWindows);
+                        boolean available=!tooEarly && canSchedule(date,occupied,candidate,staffWindows,absent);
                         slots.put(begins,new SlotAvailability(begins,local.toLocalTime().toString(),available,
                                 available?null:tooEarly?"UNAVAILABLE":"BUSY"));
                     }
@@ -90,7 +93,7 @@ public class SlotService {
         return new ArrayList<>(slots.values());
     }
 
-    private boolean canSchedule(LocalDate date,List<Task> occupied,Task candidate,Map<StaffDay,List<Availability>> staffWindows){
+    private boolean canSchedule(LocalDate date,List<Task> occupied,Task candidate,Map<StaffDay,List<Availability>> staffWindows,List<StaffAbsence> absent){
         // Só o grupo ligado por sobreposições afeta a vaga pedida. Uma reserva antiga
         // sem capacidade após remover um acesso não deve bloquear outras horas do dia.
         List<Task> tasks=new ArrayList<>();tasks.add(candidate);
@@ -112,6 +115,7 @@ public class SlotService {
             if(!local.equals(date))continue;
             List<Long> members=new ArrayList<>();
             for(Long id:task.qualified){
+                if(absent.stream().anyMatch(a->a.getStaff().getId().equals(id) && task.from.isBefore(date.atTime(a.getEnd()).atZone(props.zone()).toInstant()) && task.to.isAfter(date.atTime(a.getStart()).atZone(props.zone()).toInstant())))continue;
                 for(Availability w:staffWindows(staffWindows,id,date)){
                     Instant wStart=ZonedDateTime.of(date,w.getStartTime(),props.zone()).toInstant();
                     Instant wEnd=ZonedDateTime.of(date,w.getEndTime(),props.zone()).toInstant();
@@ -124,6 +128,19 @@ public class SlotService {
         List<Integer> order=new ArrayList<>();for(int i=0;i<feasible.size();i++)order.add(i);
         order.sort(Comparator.comparingInt(i->options.get(i).size()));
         return assign(0,order,feasible,options,new HashMap<>());
+    }
+
+    /** Verifica a capacidade de todas as reservas existentes, sem lhes atribuir profissionais. */
+    public boolean confirmedBookingsFit(LocalDate date) {
+        var busy=bookings.findGlobalOverlapping(BookingStatus.CONFIRMED,date.atStartOfDay(props.zone()).toInstant(),date.plusDays(1).atStartOfDay(props.zone()).toInstant());
+        var tasks=busy.stream().map(b->new Task(b.getStartsAt(),b.getEndsAt(),ids(b.getTreatment()))).toList();
+        var absent=absences.findByDate(date);
+        Map<StaffDay,List<Availability>> cache=new HashMap<>();
+        for(Task task:tasks) {
+            var others=new ArrayList<>(tasks);others.remove(task);
+            if(!canSchedule(date,others,task,cache,absent))return false;
+        }
+        return true;
     }
 
     /** Backtracking de emparelhamento de tarefas por intervalos completos, sem gravar responsáveis. */

@@ -29,7 +29,7 @@ public class StaffService {
         this.auth = auth;
     }
 
-    /** Cria a colaboradora com um horário-base de segunda a sexta (9h–13h e 14h–18h), editável por ela. */
+    /** Cria a colaboradora com um horário-base de segunda a sexta (10h–20h), editável por ela. */
     @Transactional
     public Staff create(String name, String email, String password, Role role) {
         if (staff.existsByEmailIgnoreCase(email.trim())) {
@@ -45,8 +45,7 @@ public class StaffService {
 
         List<Availability> defaults = new ArrayList<>();
         for (int day = 1; day <= 5; day++) {
-            defaults.add(new Availability(s, day, LocalTime.of(9, 0), LocalTime.of(13, 0)));
-            defaults.add(new Availability(s, day, LocalTime.of(14, 0), LocalTime.of(18, 0)));
+            defaults.add(new Availability(s, day, LocalTime.of(10, 0), LocalTime.of(20, 0)));
         }
         availability.saveAll(defaults);
         return s;

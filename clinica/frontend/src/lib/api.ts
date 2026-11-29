@@ -246,3 +246,10 @@ export async function uploadImage(token: string, file: File): Promise<string> {
 // Editar reserva: a API valida disponibilidade e preserva o ID da marcação.
 export const editBooking = (token: string, id: number, payload: BookingRequest) =>
   request<void>(`/staff/me/bookings/${id}`, { method: 'PUT', token, body: payload });
+
+export type SchedulePerson={id:number;name:string};
+export type StaffAbsence={id:number;staffId:number;staffName:string;date:string;start:string;end:string};
+export const getSchedulePeople=()=>request<SchedulePerson[]>('/owner/schedule/people');
+export const getStaffAbsences=(from:string,to:string)=>request<StaffAbsence[]>(`/owner/schedule/absences?from=${from}&to=${to}`);
+export const createStaffAbsence=(body:{staffId:number;date:string;start:string;end:string})=>request<StaffAbsence>('/owner/schedule/absences',{method:'POST',body});
+export const deleteStaffAbsence=(id:number)=>request<void>(`/owner/schedule/absences/${id}`,{method:'DELETE'});
