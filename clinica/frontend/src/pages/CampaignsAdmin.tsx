@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, Pencil, Plus, Power } from 'lucide-react';
+import { ArrowUp, Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import BackofficeTable, { type Column } from '@/components/backoffice/BackofficeTable';
 import CampaignForm from '@/components/backoffice/forms/CampaignForm';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/backoffice/ui/dialog';
 import { Button } from '@/components/backoffice/ui/button';
 import { CampaignPresentation } from '@/components/CampaignsPreview';
-import { createCampaign, getOwnerCampaigns, getServices, setCampaignActive, updateCampaign, type Campaign, type CampaignInput, type CampaignOffer, type Service } from '@/lib/api';
+import { createCampaign, deleteCampaign, getOwnerCampaigns, getServices, setCampaignActive, updateCampaign, type Campaign, type CampaignInput, type CampaignOffer, type Service } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { todayISO } from '@/lib/format';
 
@@ -26,7 +26,8 @@ export default function CampaignsAdmin() {
   const [error,setError]=useState('');
   const [draft,setDraft]=useState<CampaignInput|null>(null);
   const [editing,setEditing]=useState<Campaign|null>(null);
-  const [target,setTarget]=useState<Campaign|null>(null);
+  const [target,setTarget]=useState<{campaign:Campaign; action:'toggle'|'delete'}|null>(null);
+  const [actionError,setActionError]=useState('');
   const [preview,setPreview]=useState(false);
   const [saving,setSaving]=useState(false);
   const [uploading,setUploading]=useState(false);
@@ -90,11 +91,37 @@ export default function CampaignsAdmin() {
     try {if(editing)await updateCampaign(token,editing.id,draft);else await createCampaign(token,draft);toast.success('Campanha guardada.');discard();window.dispatchEvent(new Event('clinica:campaigns-changed'));await load();}
     catch(cause){setFormError(report(cause));}finally{setSaving(false);}
   }
-  async function toggle() {
-    if(!target)return;setSaving(true);setFormError('');
-    try{await setCampaignActive(token,target.id,!target.active);toast.success(target.active?'Campanha desativada.':'Campanha ativada.');setTarget(null);window.dispatchEvent(new Event('clinica:campaigns-changed'));await load();}
-    catch(cause){setFormError(report(cause));}finally{setSaving(false);}
+  function confirmAction(campaign:Campaign,action:'toggle'|'delete') {
+    setActionError('');
+    setTarget({campaign,action});
   }
+  async function applyAction() {
+    if(!target||saving)return;
+    const {campaign,action}=target;
+    setSaving(true);
+    setActionError('');
+    try {
+      if(action==='delete'){
+        await deleteCampaign(token,campaign.id);
+        if(editing?.id===campaign.id){
+          setDraft(null);
+          setEditing(null);
+          setExpanded(false);
+          setPreview(false);
+        }
+        setItems(items=>items.filter(item=>item.id!==campaign.id));
+        toast.success('Campanha eliminada.');
+      }else{
+        await setCampaignActive(token,campaign.id,!campaign.active);
+        toast.success(campaign.active?'Campanha desativada.':'Campanha ativada.');
+      }
+      setTarget(null);
+      window.dispatchEvent(new Event('clinica:campaigns-changed'));
+      await load();
+    }catch(cause){setActionError(report(cause));}finally{setSaving(false);}
+  }
+  const deleting=target?.action==='delete';
+  const actionLabel=deleting?'Eliminar':target?.campaign.active?'Desativar':'Ativar';
   const panel=draft&&<div id={panelId} className="campaign-slide" data-open={expanded} inert={!expanded} aria-hidden={!expanded}>
     <div className="campaign-slide-clip"><section className="campaign-inline-panel" aria-labelledby={`${panelId}-title`}>
       <div className="mb-6 flex items-center justify-between gap-3"><h2 id={`${panelId}-title`} className="text-xl font-semibold text-[#1F1C19]">{editing?'Editar campanha':'Nova campanha'}</h2><button type="button" className="clinic-btn" disabled={saving||uploading} aria-expanded={expanded} aria-controls={panelId} onClick={()=>{setExpanded(false);document.querySelector<HTMLButtonElement>(`button[aria-controls="${panelId}"]`)?.focus({preventScroll:true});}}><ArrowUp size={14}/>Recolher</button></div>
@@ -107,10 +134,33 @@ export default function CampaignsAdmin() {
       beforeTable={!editing?panel:null} expandedRowId={expanded?editing?.id:undefined}
       onRowClick={row=>open(items.find(item=>item.id===row.id))}
       renderRowPanel={row=>editing?.id===row.id?panel:null}
-      renderActions={row=>{const c=items.find(item=>item.id===row.id)!;return <><button className="backoffice-action-btn" title="Editar campanha" aria-label={`Editar campanha ${c.internalName}`} aria-expanded={editing?.id===c.id&&expanded} aria-controls={`campaign-panel-${c.id}`} onClick={()=>open(c)}><Pencil size={16}/></button><button className="backoffice-action-btn" title={c.active?'Desativar':'Ativar'} aria-label={`${c.active?'Desativar':'Ativar'} campanha ${c.internalName}`} onClick={()=>{setFormError('');setTarget(c);}}><Power size={16}/></button></>;}}/>
+      renderActions={row=>{
+        const c=items.find(item=>item.id===row.id)!;
+        return <>
+          <button type="button" className="backoffice-action-btn" title="Editar campanha" aria-label={`Editar campanha ${c.internalName}`} aria-expanded={editing?.id===c.id&&expanded} aria-controls={`campaign-panel-${c.id}`} onClick={()=>open(c)}><Pencil size={16}/></button>
+          <button type="button" className="backoffice-action-btn" title={c.active?'Desativar':'Ativar'} aria-label={`${c.active?'Desativar':'Ativar'} campanha ${c.internalName}`} disabled={saving||uploading} onClick={()=>confirmAction(c,'toggle')}><Power size={16}/></button>
+          <button type="button" className="backoffice-action-btn delete" title="Eliminar campanha" aria-label={`Eliminar campanha ${c.internalName}`} disabled={saving||uploading} onClick={()=>confirmAction(c,'delete')}><Trash2 size={16}/></button>
+        </>;
+      }}/>
     {loading&&<p role="status" className="mt-3 text-sm text-[#88776A]">A carregar campanhas…</p>}
     <Dialog open={preview} onOpenChange={setPreview}><DialogContent className="campaign-preview-dialog bg-white sm:max-w-5xl"><DialogHeader><DialogTitle>Pré-visualização da campanha</DialogTitle><DialogDescription className="sr-only">Apresentação do banner e das ofertas no website.</DialogDescription></DialogHeader>{previewCampaign&&<CampaignPresentation campaign={previewCampaign} preview/>}</DialogContent></Dialog>
     <Dialog open={pending!==null} onOpenChange={value=>{if(!value)setPending(null);}}><DialogContent className="bg-white"><DialogHeader><DialogTitle>Descartar alterações?</DialogTitle><DialogDescription>Existem alterações por guardar nesta campanha.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={()=>setPending(null)}>Continuar a editar</Button><Button className={primary} onClick={()=>{const next=pending;setPending(null);if(next?.campaign||next?.create)afterCollapse(()=>start(next.campaign));else discard();}}>Descartar alterações</Button></DialogFooter></DialogContent></Dialog>
-    <Dialog open={target!==null} onOpenChange={value=>{if(!value&&!saving)setTarget(null);}}><DialogContent className="bg-white"><DialogHeader><DialogTitle>{target?.active?'Desativar campanha?':'Ativar campanha?'}</DialogTitle><DialogDescription>{target?.active?'A campanha deixa de ser apresentada. Os serviços e as reservas mantêm-se.':'A campanha será apresentada durante o período definido.'}</DialogDescription></DialogHeader>{formError&&<p role="alert" className="text-sm text-[#795A37]">{formError}</p>}<DialogFooter><Button variant="outline" disabled={saving} onClick={()=>setTarget(null)}>Cancelar</Button><Button className={primary} disabled={saving} onClick={toggle}>{saving?'A guardar…':target?.active?'Desativar':'Ativar'}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={target!==null} onOpenChange={value=>{if(!value&&!saving)setTarget(null);}}>
+      <DialogContent className="bg-white">
+        <DialogHeader>
+          <DialogTitle>{actionLabel} campanha?</DialogTitle>
+          <DialogDescription>{deleting
+            ?`A campanha «${target?.campaign.internalName}» será eliminada definitivamente. As reservas já feitas mantêm-se.`
+            :target?.campaign.active?'A campanha deixa de ser apresentada. Os serviços e as reservas mantêm-se.':'A campanha será apresentada durante o período definido.'}</DialogDescription>
+        </DialogHeader>
+        {actionError&&<p role="alert" className="text-sm text-destructive">{actionError}</p>}
+        <DialogFooter>
+          <Button variant="outline" disabled={saving} onClick={()=>setTarget(null)}>Cancelar</Button>
+          <Button variant={deleting?'destructive':'default'} className={deleting?undefined:primary} disabled={saving} onClick={applyAction}>
+            {saving?(deleting?'A eliminar…':'A guardar…'):actionLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>;
 }

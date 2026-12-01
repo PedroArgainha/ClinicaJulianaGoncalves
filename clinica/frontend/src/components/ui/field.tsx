@@ -43,7 +43,7 @@ export function Notice({
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
         'mb-4 border-l-4 px-4 py-3 text-sm',
-        tone === 'error' ? 'border-destructive bg-destructive/10 text-destructive' : 'border-ok bg-ok/10 text-ok',
+        tone === 'error' ? 'border-destructive-border bg-destructive-surface text-destructive' : 'border-ok bg-ok/10 text-ok',
         className,
       )}
     >

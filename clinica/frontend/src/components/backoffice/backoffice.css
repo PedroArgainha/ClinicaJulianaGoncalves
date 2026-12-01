@@ -360,8 +360,8 @@
 }
 
 .backoffice-action-btn.delete:hover {
-  background-color: rgba(220, 38, 38, 0.08);
-  color: #dc2626;
+  background-color: var(--color-destructive-surface);
+  color: var(--color-destructive);
 }
 
 /* Status Badges */
@@ -388,8 +388,8 @@
 }
 
 .backoffice-badge.cancelled {
-  background-color: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
+  background-color: var(--color-destructive-surface);
+  color: var(--color-destructive);
 }
 
 .backoffice-badge.confirmed,

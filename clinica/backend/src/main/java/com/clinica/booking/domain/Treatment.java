@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.JoinTable;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 /** Um serviço com habilitações N:N. O campo staff histórico não define a pessoa que realiza a reserva. */
 @Entity
@@ -42,6 +43,7 @@ public class Treatment {
     private Staff staff;
 
     @ManyToMany(fetch = FetchType.LAZY)
+    @BatchSize(size = 16)
     @JoinTable(name = "treatment_qualified_staff",
       joinColumns = @JoinColumn(name = "treatment_id"),
       inverseJoinColumns = @JoinColumn(name = "staff_id"))

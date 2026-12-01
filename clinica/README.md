@@ -71,21 +71,33 @@ Os serviços vêm da folha de divulgação da clínica, que não tem preços, du
 
 ## Alojamento
 
-Um único VPS corre tudo, com Docker Compose e HTTPS automático (Caddy): **Hetzner Cloud, plano de 2 vCPU / 4 GB,
-cerca de €4–6 por mês** (confirmar o valor final com IVA na compra).
+O VPS corre o site, a API e a base de dados com Docker Compose. O Caddy gere o HTTPS.
 
-1. Criar o servidor (Ubuntu), instalar Docker, apontar o domínio para o IP.
-2. `git clone` do projeto, `cp .env.example .env` e preencher.
-3. `docker compose -f docker-compose.prod.yml up -d --build`
-4. Agendar a cópia de segurança com `deploy/backup.sh` (ver o cron no ficheiro). Guardar também as cópias fora do servidor.
+1. Atualizar o VPS, configurar acesso SSH por chave e instalar o Docker com o plugin Compose. Permitir SSH e as portas TCP 80 e 443 na firewall. Manter as portas da API e do PostgreSQL privadas.
+2. No DNS autoritativo, apontar o registo A do domínio para o IPv4 do VPS. Usar AAAA apenas se o IPv6 funcionar. Preservar os registos de email e configurar os registos SPF, DKIM e DMARC de acordo com o fornecedor.
+3. Clonar o projeto e criar o ficheiro com `(umask 077; cp .env.example .env)`. Preencher `SITE_ADDRESS` com o domínio e `AUTH_PUBLIC_URL` com a origem HTTPS correspondente. Gerar valores aleatórios distintos para `POSTGRES_PASSWORD` e `JWT_SECRET` com `openssl rand -hex 32` e definir os dados da conta inicial da proprietária.
+4. Preencher o SMTP com os dados de envio da caixa Contabo e usar um `MAIL_FROM` autorizado. Usar `SMTP_PORT=587` para STARTTLS, se indicado no painel. Para TLS implícito, usar `SMTP_PORT=465`, `SMTP_STARTTLS=false` e `SMTP_IMPLICIT_TLS=true`.
+5. Validar a configuração com `docker compose -f docker-compose.prod.yml config --quiet`. Arrancar com `docker compose -f docker-compose.prod.yml up -d --build` e verificar o estado com `docker compose -f docker-compose.prod.yml ps`. Testar por HTTPS o acesso da proprietária, o código de email, o convite, a recuperação de acesso e uma reserva de teste.
+6. Executar e agendar `bash deploy/backup.sh` a partir da pasta do projeto com `umask 077`. Guardar cópias cifradas fora do VPS e testar o restauro numa base separada.
 
 ## Antes de ir para produção
 
-- O login e a verificação já têm limites persistentes por conta/origem. Acrescentar limites de tráfego e marcações no proxy, de acordo com o alojamento.
-- Página de política de privacidade (RGPD): guardam-se nomes e emails de clientes. O Google Maps só carrega depois de a pessoa aceitar os conteúdos externos no aviso de cookies.
+- O login e a verificação têm limites persistentes. A configuração de produção assume que o Caddy recebe diretamente os pedidos públicos. Rever a identificação do IP de origem antes de acrescentar um CDN ou outro proxy.
+- A reserva pública precisa de proteção contra abuso e ocupação indevida de vagas.
+- Validar os [dados legais em falta](#dados-legais-antes-da-publicação). O Google Maps só carrega após autorização no banner inicial, na secção Localização ou em «Gerir cookies». As imagens públicas devem estar alojadas no próprio site.
 - Ligação de cancelamento/alteração no email para a cliente.
 - Lembrete por email na véspera.
 - Caução por serviço (Stripe com MB WAY): não implementada, ver a análise feita na conversa.
+
+### Dados legais antes da publicação
+
+Os textos dos Termos e Condições, Política de Privacidade e Livro de Reclamações foram revistos no projeto a 1 de dezembro de 2026. A data das páginas indica essa revisão. Atualizar a data de cada documento após a revisão final da clínica.
+
+- Confirmar a entidade legal, o NIF/NIPC, o telefone já configurado no site, o email oficial e o contacto de privacidade. Confirmar também a identificação do eventual encarregado de proteção de dados, quando aplicável.
+- Confirmar os dados e o enquadramento na ERS, incluindo a inscrição da entidade, o registo do estabelecimento, a licença por atividade e a identificação profissional quando aplicável. Verificar os documentos da clínica e a [pesquisa de prestadores da ERS](https://www.ers.pt/pt/prestadores/servicos/pesquisa-de-prestadores/). Quando a identificação for exigida, a alteração mínima é acrescentar «Identificação legal» no rodapé, com ligação direta ao bloco dos termos preenchido, e identificar os profissionais nas páginas que os publicitem, conforme aplicável. [Orientações da ERS sobre publicidade em saúde](https://www.ers.pt/pt/prestadores/perguntas-frequentes/faqs/perguntas-frequentes-sobre-publicidade-em-saude/)
+- Confirmar o registo da clínica no Livro de Reclamações Eletrónico através da conta ou dos dados legais da entidade e confirmar a entidade de resolução alternativa de litígios competente, quando aplicável. O link público abre o portal oficial.
+- Confirmar as condições efetivas de cancelamento, faltas e eventuais encargos, a informação fiscal sobre preços e os canais de comunicação praticados pela clínica. O código confirma a marcação quando o pedido é aceite e suporta emails transacionais. A página pública não oferece SMS nem lembretes.
+- Validar os fundamentos por finalidade ao abrigo do artigo 6.º do RGPD e a condição do artigo 9.º quando o serviço selecionado ou as notas revelem dados de saúde. Confirmar os destinatários e prestadores contratados (VPS, Contabo para email se já contratado para este efeito e notificações), os contratos de tratamento, os prazos ou critérios de conservação, as transferências fora do EEE e respetivas garantias.
 
 ### Campanhas e ofertas
 
@@ -178,3 +190,27 @@ No perfil `dev`, abrir `http://localhost:5173/painel` entra automaticamente como
 Este atalho só é registado com o perfil `dev`, sem `prod`/`production`, e `app.auth.local-access=true`. O backend fica ligado exclusivamente a `127.0.0.1`; o atalho recusa origens, hosts e ligações de rede externos. Não expor os servidores de desenvolvimento através de túneis ou proxies públicos. O arranque falha se tentarem ativá-lo sem a configuração local obrigatória.
 
 Para testar o login real e o 2FA no próprio ambiente local, arrancar com `APP_AUTH_LOCAL_ACCESS=false` e configurar SMTP. Nos restantes perfis, incluindo `test` e produção, o atalho não existe e mantém-se o login completo. O logout em modo automático não impede a entrada seguinte, porque cada pedido local volta a identificar a conta de testes.
+
+### Avisos de novas reservas (Windows e iPhone)
+
+O backoffice suporta Web Push. Cada utilizadora ativa os avisos na página **Visão geral → Avisos de novas marcações → Ativar neste dispositivo** e aceita a autorização do navegador. Não se pede autorização aos clientes da página pública.
+
+Para configurar no servidor:
+
+1. Execute `node scripts/generate-vapid-keys.mjs` num terminal privado.
+2. Copie as duas chaves para `PUSH_VAPID_PUBLIC_KEY` e `PUSH_VAPID_PRIVATE_KEY` no `.env` do servidor. Nunca publique a chave privada. Conserve o mesmo par entre deploys; a rotação requer voltar a ativar os dispositivos.
+3. Defina `PUSH_VAPID_SUBJECT=mailto:email-real-da-clinica@dominio.pt` e `PUSH_ENABLED=true`.
+4. Faça o deploy normal de frontend e backend. A migração V17 cria as subscrições e a fila de entrega; as variáveis já são encaminhadas pelo Compose de produção. O domínio deve usar HTTPS e o servidor deve permitir saída HTTPS para os serviços push dos navegadores.
+5. Abra a Visão geral em cada dispositivo e ative os avisos. Não são necessárias contas de Firebase, Apple Developer ou um fornecedor de notificações pago.
+
+No **Windows**, use Edge, Chrome ou Firefox e autorize as notificações do site e do navegador nas definições do sistema. Os avisos usam o centro de notificações do Windows; a apresentação depende também das definições de Não incomodar e do funcionamento do navegador em segundo plano.
+
+No **iPhone/iPad com iOS/iPadOS 16.4 ou superior**, use Partilhar → Adicionar ao ecrã principal, abra o site pelo novo ícone e ative as notificações na Visão geral. Apenas abrir o site numa aba do Safari não é suficiente. É necessário HTTPS: um endereço HTTP da rede local, como `http://192.168...`, não serve para testar Web Push no iPhone. `localhost` permite testes no próprio computador.
+
+As mensagens são genéricas e não incluem nome, contacto ou tratamento do cliente no ecrã bloqueado. Ao tocar no aviso, abre-se `/painel/reservas`; o login continua obrigatório para consultar dados. O service worker não guarda páginas nem respostas da API em cache.
+
+A fila é gravada na mesma transação que a reserva e tem até cinco tentativas por dispositivo, durante 24 horas. Os envios são processados fora do pedido de reserva, com encriptação e VAPID. Endpoints expirados (404/410) são removidos. A ativação dura até 60 dias, sendo renovada ao reabrir o backoffice depois de expirar, desde que a autorização do navegador continue válida. Até dez dispositivos por conta.
+
+Terminar sessão desativa a entrega para esse dispositivo no servidor. Desativar a conta, mudar a palavra-passe/email ou revogar as sessões invalida as subscrições anteriores. Numa nova sessão no mesmo navegador, a autorização existente pode ser reaproveitada ao abrir a Visão geral. Avisos já enviados ao serviço push podem ainda chegar; não contêm dados pessoais. O envio push é uma conveniência e não substitui a consulta da agenda: o sistema operativo, a rede e o modo Não incomodar podem atrasar ou impedir avisos.
+
+Validação automatizada: `mvn -f backend/pom.xml test -Dtest=WebPushSenderTest,BookingPushIntegrationTest` e `npm --prefix frontend run build`. Execute também `node scripts/test-push-worker.mjs`. Estes testes verificam encriptação, permissões, isolamento por conta, rollback da fila, entrega, repetição, expiração, logout, revogação e o clique nos avisos sem enviar notificações externas. A receção real no Windows/iPhone exige a configuração acima e um teste físico com autorização nesses dispositivos.

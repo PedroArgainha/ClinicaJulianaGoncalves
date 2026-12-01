@@ -111,7 +111,7 @@ export default function ServicosPage() {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <p className="text-sm text-red-500 font-medium">{error}</p>
+        <p className="text-sm text-destructive font-medium">{error}</p>
         <button
           onClick={fetchServices}
           className="text-xs text-[#AF0447] font-semibold hover:underline"

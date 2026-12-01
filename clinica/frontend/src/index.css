@@ -20,7 +20,10 @@
   --color-primary-foreground: #f5efe6;
   --color-gold: #b08d57;
   --color-gold-deep: #7d5e2f;
-  --color-destructive: #8f2430;
+  --color-destructive: #704326;
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-surface: #f5ebdf;
+  --color-destructive-border: #b98e65;
   --color-ok: #2d6a4f;
 
   /* Cantos quase retos em todo o site (rounded-full continua a ser um círculo, mas não é usado em botões). */
@@ -53,6 +56,12 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-legal-document]) {
+    scroll-behavior: smooth;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -62,6 +71,18 @@
     opacity: 1;
     transform: none;
   }
+}
+
+[data-sonner-toast][data-type='error'] {
+  --error-bg: var(--color-destructive-surface);
+  --error-border: var(--color-destructive-border);
+  --error-text: var(--color-destructive);
+}
+
+[data-sonner-toast][data-type='error']:not([data-rich-colors='true']) {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
 }
 
 .animate-fade-in {

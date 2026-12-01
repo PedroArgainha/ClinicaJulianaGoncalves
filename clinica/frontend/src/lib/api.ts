@@ -83,6 +83,9 @@ export type BookingStats = {
   today: number;
   thisWeek: number;
   createdToday: number;
+  previousDay: number;
+  previousWeek: number;
+  createdPreviousDay: number;
 };
 
 export type Window = { dayOfWeek: number; start: string; end: string };
@@ -187,6 +190,8 @@ export const getReservationsPage = (token:string, options:{from:string;to:string
 export const getNewBookingCount = (token: string, since?: string) =>
   request<NewBookingCount>(`/staff/me/bookings/new-count${since ? `?since=${encodeURIComponent(since)}` : ''}`, { token });
 export const getBookingStats = (token: string) => request<BookingStats>('/staff/me/bookings/stats', { token });
+export type BookingOverview={stats:BookingStats;upcoming:StaffBooking[];recent:StaffBooking[]};
+export const getBookingOverview=(token:string)=>request<BookingOverview>('/staff/me/bookings/overview',{token});
 export const cancelBooking = (token: string, id: number) =>
   request<void>(`/staff/me/bookings/${id}/cancel`, { method: 'POST', token });
 export const getAvailability = (token: string) => request<Window[]>('/staff/me/availability', { token });
@@ -232,6 +237,7 @@ export const getOwnerCampaigns = (token: string) => request<Campaign[]>('/owner/
 export const createCampaign = (token: string, payload: CampaignInput) => request<Campaign>('/owner/campaigns', {token, method:'POST', body:payload});
 export const updateCampaign = (token: string, id: number, payload: CampaignInput) => request<Campaign>(`/owner/campaigns/${id}`, {token, method:'PUT', body:payload});
 export const setCampaignActive = (token: string, id: number, active: boolean) => request<Campaign>(`/owner/campaigns/${id}`, {token, method:'PATCH', body:{active}});
+export const deleteCampaign = (token: string, id: number) => request<void>(`/owner/campaigns/${id}`, {token, method:'DELETE'});
 export async function uploadImage(token: string, file: File): Promise<string> {
   const form = new FormData(); form.append('file', file);
   let response: Response;
@@ -253,3 +259,8 @@ export const getSchedulePeople=()=>request<SchedulePerson[]>('/owner/schedule/pe
 export const getStaffAbsences=(from:string,to:string)=>request<StaffAbsence[]>(`/owner/schedule/absences?from=${from}&to=${to}`);
 export const createStaffAbsence=(body:{staffId:number;date:string;start:string;end:string})=>request<StaffAbsence>('/owner/schedule/absences',{method:'POST',body});
 export const deleteStaffAbsence=(id:number)=>request<void>(`/owner/schedule/absences/${id}`,{method:'DELETE'});
+
+export type PushStatus={enabled:boolean;publicKey:string;subscribed:boolean};
+export const getPushStatus=()=>request<PushStatus>('/staff/me/push');
+export const subscribePush=(body:PushSubscriptionJSON)=>request<void>('/staff/me/push',{method:'PUT',body});
+export const unsubscribePush=()=>request<void>('/staff/me/push',{method:'DELETE'});

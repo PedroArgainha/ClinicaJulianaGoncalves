@@ -29,7 +29,7 @@ export function Header() {
       </Link>
 
       <div className="flex items-center gap-2 justify-self-end">
-        <HeaderSearch />
+        <div className="hidden lg:block"><HeaderSearch /></div>
         <Link
           to={session ? '/painel' : '/reservar'}
           className="inline-flex h-11 w-11 items-center justify-center text-gold-deep transition-colors hover:text-[#795A37] lg:hidden"

@@ -517,6 +517,10 @@ export default function Book() {
                     />
                   </div>
                 </div>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Os dados fornecidos serão utilizados para gerir a sua marcação, nos termos da nossa{' '}
+                  <Link to="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className="font-medium text-gold-deep underline underline-offset-4">Política de Privacidade<span className="sr-only"> (nova aba)</span></Link>.
+                </p>
               </form>
             </div>
           </div>

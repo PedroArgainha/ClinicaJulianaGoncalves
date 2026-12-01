@@ -1,4 +1,3 @@
-import {useLayoutEffect,useRef} from 'react';
 import type { ClinicTimeWindow, StaffBooking } from '@/lib/api';
 import { getBookingColor, rangeLayout } from '@/lib/agenda';
 import { calendarDate } from './MonthCalendar';
@@ -18,22 +17,6 @@ export default function AgendaTimeGrid({ days, listDay, windows, onDay, onBookin
   onBooking: (booking: StaffBooking) => void;
   onCreate: (day: Date, time: string) => void;
 }) {
-  const scrollRef=useRef<HTMLDivElement>(null);
-  const rangeRef=useRef<HTMLInputElement>(null);
-  const syncHorizontal=(scroll:HTMLDivElement)=>{
-    const range=rangeRef.current;if(!range)return;
-    const max=Math.max(0,scroll.scrollWidth-scroll.clientWidth);
-    range.max=String(Math.max(1,max));range.value=String(scroll.scrollLeft);range.disabled=max===0;
-    range.setAttribute('aria-valuetext',`${Math.round(max?scroll.scrollLeft/max*100:0)}% da semana`);
-  };
-  useLayoutEffect(()=>{
-    const scroll=scrollRef.current;if(!scroll||days.length===1)return;
-    let frame=0;
-    const measure=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;syncHorizontal(scroll);});};
-    const observer=new ResizeObserver(measure);observer.observe(scroll);if(scroll.firstElementChild)observer.observe(scroll.firstElementChild);
-    scroll.addEventListener('scroll',measure,{passive:true});measure();
-    return()=>{observer.disconnect();scroll.removeEventListener('scroll',measure);cancelAnimationFrame(frame);};
-  },[days.length]);
   const data = days.map(day => ({ day, bookings: listDay(day), windows: windows(day) }));
   const isDayView = days.length === 1;
   const isWeekend = days[0].getDay() === 0 || days[0].getDay() === 6;
@@ -46,7 +29,7 @@ export default function AgendaTimeGrid({ days, listDay, windows, onDay, onBookin
   const end = Math.ceil(latest / 30) * 30;
   const rows = Array.from({ length: (end - start) / 30 }, (_, i) => start + i * 30);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date());
-  return <div className="agenda-time-wrapper"><div ref={scrollRef} id={isDayView?'agenda-day-grid-scroll':'agenda-week-grid-scroll'} className="agenda-time-scroll" tabIndex={0} aria-label={days.length === 1 ? 'Grelha diária' : 'Grelha semanal'}>
+  return <div className="agenda-time-wrapper"><div id={isDayView?'agenda-day-grid-scroll':'agenda-week-grid-scroll'} className="agenda-time-scroll" tabIndex={0} aria-label={days.length === 1 ? 'Grelha diária' : 'Grelha semanal'}>
     <div className={`agenda-time-grid ${days.length === 7 ? 'agenda-time-grid-week' : ''}`} style={{ gridTemplateColumns: `var(--agenda-axis-width, 66px) repeat(${days.length}, minmax(0, 1fr))` }}>
       <div className="agenda-time-heading agenda-time-corner">Hora</div>
       {data.map(({ day, windows: opening }) => <button key={calendarDate(day)} type="button" className={`agenda-time-heading ${calendarDate(day) === today ? 'agenda-today' : ''}`} onClick={() => onDay(day)}>
@@ -77,8 +60,5 @@ export default function AgendaTimeGrid({ days, listDay, windows, onDay, onBookin
       })}
     </div>
   </div>
-  {!isDayView&&<div className="agenda-week-scrollbar"><input ref={rangeRef} type="range" min={0} max={1} step={1} defaultValue={0}
-    aria-label="Deslocar a semana horizontalmente" aria-controls="agenda-week-grid-scroll"
-    onChange={event=>{const position=Number(event.target.value);scrollRef.current?.scrollTo({left:position,behavior:'instant'});}}/></div>}
   </div>;
 }

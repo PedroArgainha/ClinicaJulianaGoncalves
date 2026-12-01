@@ -46,13 +46,13 @@ function Hero() {
 function Intro() {
   return (
     <section id="juliana" className="bg-[#F5EFE6]">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-32 md:grid-cols-[2fr_3fr] md:gap-16 md:py-48">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-[2fr_3fr] md:gap-16 md:py-28">
         <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-full border-8 border-white">
           <Photo src={site.images.owner} alt="Juliana Gonçalves" label="Juliana Gonçalves" className="h-full w-full" />
         </div>
         <div>
         
-          <p className="font-script text-5xl text-gold-deep md:text-6xl">by Juliana Gonçalves</p>
+          <p className="text-center font-script text-5xl text-gold-deep md:text-left md:text-6xl">by Juliana Gonçalves</p>
           <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-muted-foreground md:text-lg">
             Três áreas de cuidado no mesmo centro: medicina tradicional chinesa e terapias, estética avançada e rituais estéticos. Escolha o serviço, veja as horas livres e marque online. Se preferir, vamos a sua casa.
           </p>
@@ -68,8 +68,8 @@ const homeCategories=treatmentAreas.map(area=>({...area,imageUrl:area.key==='med
 function Services() {
   const { categories } = useCatalog();
   return (
-    <section id="servicos" className="bg-white px-6 py-32 md:py-48" aria-labelledby="servicos-title">
-      <SectionTitle overline="OS NOSSOS" id="servicos-title" showDivider={false}>Cuidados e tratamentos</SectionTitle>
+    <section id="servicos" className="bg-white px-6 pt-32 pb-12 md:pt-48 md:pb-16" aria-labelledby="servicos-title">
+      <SectionTitle overline="OS NOSSOS" id="servicos-title" showDivider={false}><span className="text-[#93714B]">Serviços e Tratamentos</span></SectionTitle>
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-3 md:gap-x-8">
         {homeCategories.map(category => {
           const catalogCategory = categories.find(item => category.aliases.some(name => name.toLocaleLowerCase('pt-PT') === item.name.toLocaleLowerCase('pt-PT')));
@@ -96,7 +96,7 @@ const bounceTransforms = [
 
 function Space() {
   return (
-    <section id="espaco" className="overflow-hidden bg-card px-4 py-32 md:py-48" aria-labelledby="espaco-title">
+    <section id="espaco" className="overflow-hidden bg-card px-4 pt-12 pb-32 md:pt-16 md:pb-48" aria-labelledby="espaco-title">
       <SectionTitle overline="CONHEÇA" id="espaco-title">
         O espaço
       </SectionTitle>
@@ -126,7 +126,7 @@ function Space() {
 }
 
 function Contacts() {
-  const { canUseExternalMedia, openPreferences } = useCookieConsent();
+  const { allowGoogleMaps, enableGoogleMaps } = useCookieConsent();
   const [locId, setLocId] = useState<string>(site.locations[0].id);
   const loc = site.locations.find((l) => l.id === locId) ?? site.locations[0];
   const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(loc.mapQuery)}&output=embed`;
@@ -186,25 +186,26 @@ function Contacts() {
             ))}
           </div>}
 
-          <div className="relative min-h-[26rem] flex-1 overflow-hidden bg-card">
-            {canUseExternalMedia ? (
+          <div className="relative min-h-[26rem] flex-1 overflow-hidden border border-border bg-card">
+            {allowGoogleMaps ? (
               <iframe
                 title={`Mapa: ${loc.city}`}
                 src={mapSrc}
                 className="absolute inset-0 h-full w-full border-0"
                 loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
+                referrerPolicy="no-referrer"
                 allowFullScreen
               />
             ) : (
-              <div className="flex h-full min-h-[26rem] flex-col items-center justify-center gap-5 p-8 text-center">
-                <h3 className="font-serif text-2xl italic">Mapa bloqueado</h3>
+              <div className="flex h-full min-h-[calc(26rem-2px)] flex-col items-center justify-center gap-5 p-6 text-center sm:p-8">
+                <MapPin aria-hidden="true" size={28} className="text-[#93714B]" strokeWidth={1.5}/>
+                <h3 className="font-serif text-2xl italic">Mapa interativo</h3>
                 <p className="max-w-md text-sm leading-7 text-muted-foreground">
-                  Para ver o Google Maps, autorize os conteúdos externos nas preferências de cookies.
+                  O mapa é fornecido pelo Google. Ao ativá-lo, poderão ser transmitidos dados para este fornecedor.
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
-                  <Button size="sm" onClick={openPreferences}>
-                    Gerir cookies
+                  <Button size="sm" className="bg-[#93714B] text-white hover:bg-[#795A37] hover:text-white" onClick={enableGoogleMaps}>
+                    Carregar Google Maps
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <a href={mapLink} target="_blank" rel="noopener noreferrer">

@@ -4,7 +4,7 @@ const colors = [
   { background: '#DBEAFE', border: '#2563EB', color: '#1E3A5F' },
   { background: '#DCFCE7', border: '#16A34A', color: '#14532D' },
   { background: '#EDE9FE', border: '#7C3AED', color: '#4C1D95' },
-  { background: '#FCE7F3', border: '#DB2777', color: '#831843' },
+  { background: '#FEF3C7', border: '#B45309', color: '#78350F' },
   { background: '#FFEDD5', border: '#EA580C', color: '#7C2D12' },
   { background: '#CCFBF1', border: '#0D9488', color: '#134E4A' },
 ];

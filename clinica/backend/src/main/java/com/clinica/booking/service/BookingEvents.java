@@ -14,7 +14,7 @@ public final class BookingEvents {
             String treatmentName,
             Instant startsAt) {}
 
-    public record Confirmed(Info info) {}
+    public record Confirmed(Long bookingId, Info info) {}
 
     public record Cancelled(Info info) {}
 }

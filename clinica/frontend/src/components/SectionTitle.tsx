@@ -1,8 +1,8 @@
 /** Título de secção no esquema do site da Sofia: linha leve por cima e título grande por baixo. */
-export function SectionTitle({ overline, id, children, showDivider = true, as:Heading = 'h2' }: { as?: 'h1' | 'h2'; overline: string; id?: string; children: React.ReactNode; showDivider?: boolean }) {
+export function SectionTitle({ overline, id, children, showDivider = true, as:Heading = 'h2' }: { as?: 'h1' | 'h2'; overline?: string; id?: string; children: React.ReactNode; showDivider?: boolean }) {
   return (
     <div className="mb-10 text-center md:mb-14">
-      <p className="mb-2 text-lg font-light">{overline}</p>
+      {overline && <p className="mb-2 text-lg font-light">{overline}</p>}
       <Heading id={id} className="text-3xl font-semibold uppercase tracking-wide md:text-4xl">
         {children}
       </Heading>

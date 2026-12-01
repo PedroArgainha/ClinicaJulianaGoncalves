@@ -96,7 +96,7 @@ public class BookingService {
         quote.recordOn(booking);
         booking = bookings.save(booking);
 
-        events.publishEvent(new BookingEvents.Confirmed(info(booking)));
+        events.publishEvent(new BookingEvents.Confirmed(booking.getId(), info(booking)));
         return booking;
     }
 

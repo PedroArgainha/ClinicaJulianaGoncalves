@@ -1,29 +1,42 @@
-import {useEffect,useRef} from 'react';
-import {Link} from 'react-router-dom';
-import {ChevronLeft,ChevronRight} from 'lucide-react';
-import {Button} from '@/components/ui/button';
+import {useEffect,useRef,useState,type KeyboardEvent} from 'react';
+import {Link,useLocation} from 'react-router-dom';
+import {Check,ChevronDown} from 'lucide-react';
+import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle,DialogTrigger} from '@/components/ui/dialog';
 export type TreatmentNavigationItem={key:string;label:string;href:string};
-/** Navegação nativa por toque/trackpad; nenhum estado React é atualizado durante o scroll. */
-export function TreatmentCategorySlider({items,activeKey,label='Categorias de tratamentos'}:{items:TreatmentNavigationItem[];activeKey:string;label?:string}){
- const strip=useRef<HTMLDivElement>(null);
+
+/** Fixed links on larger screens; a touch-friendly bottom sheet on mobile. */
+export function TreatmentCategorySlider({items,activeKey,label='Categorias de tratamentos',compact=false}:{items:TreatmentNavigationItem[];activeKey:string;label?:string;compact?:boolean}){
+ const [open,setOpen]=useState(false);
+ const sheet=useRef<HTMLDivElement>(null);
+ const location=useLocation();
+ const active=items.find(item=>item.key===activeKey);
+ useEffect(()=>setOpen(false),[location.pathname,location.search]);
  useEffect(()=>{
-  const root=strip.current;if(!root)return;
-  let mounted=true;
-  const reveal=()=>{if(!mounted)return;const active=root.querySelector<HTMLElement>('[aria-current="page"]');if(!active)return;const rootRect=root.getBoundingClientRect(),rect=active.getBoundingClientRect();if(rect.left<rootRect.left||rect.right>rootRect.right)root.scrollTo({left:Math.max(0,root.scrollLeft+rect.left-rootRect.left-(root.clientWidth-rect.width)/2),behavior:'instant'});};
-  const observer=new ResizeObserver(reveal);observer.observe(root);reveal();void document.fonts.ready.then(reveal);
-  return()=>{mounted=false;observer.disconnect();};
- },[activeKey,items]);
- function scroll(direction:number){const root=strip.current;if(root)root.scrollBy({left:direction*Math.max(180,root.clientWidth*.7),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
- return <nav className="treatment-category-band" aria-label={label}>
-  <div className="treatment-category-navigation">
-  <Button variant="quiet" size="sm" type="button" className="treatment-slider-arrow" aria-label={`Anterior: ${label.toLocaleLowerCase('pt-PT')}`} onClick={()=>scroll(-1)}><ChevronLeft size={21}/></Button>
-  <div ref={strip} className="treatment-category-strip" onKeyDown={event=>{
-   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-   const links=Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a')),index=links.indexOf(document.activeElement as HTMLAnchorElement);
-   const next=event.key==='Home'?0:event.key==='End'?links.length-1:Math.max(0,Math.min(links.length-1,index+(event.key==='ArrowRight'?1:-1)));
-   event.preventDefault();links[next]?.focus({preventScroll:true});links[next]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
-  }}>{items.map(item=><Link key={item.key} className="treatment-category-link" to={item.href} aria-current={activeKey===item.key?'page':undefined}>{item.label}</Link>)}</div>
-  <Button variant="quiet" size="sm" type="button" className="treatment-slider-arrow" aria-label={`Seguinte: ${label.toLocaleLowerCase('pt-PT')}`} onClick={()=>scroll(1)}><ChevronRight size={21}/></Button>
+  const media=window.matchMedia('(min-width: 768px)');
+  const close=()=>{if(media.matches)setOpen(false);};
+  media.addEventListener('change',close);return()=>media.removeEventListener('change',close);
+ },[]);
+ function navigateKeys(event:KeyboardEvent<HTMLElement>){
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
+  const links=Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a'));
+  const current=links.indexOf(document.activeElement as HTMLAnchorElement);
+  const next=event.key==='Home'?0:event.key==='End'?links.length-1:Math.max(0,Math.min(links.length-1,current+(['ArrowRight','ArrowDown'].includes(event.key)?1:-1)));
+  event.preventDefault();links[next]?.focus({preventScroll:true});links[next]?.scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ return <nav className={`treatment-category-band${compact?' treatment-category-groups':''}`} aria-label={label}>
+  <div className="treatment-category-navigation" onKeyDown={navigateKeys}>
+   {items.map(item=><Link key={item.key} className="treatment-category-link" to={item.href} aria-current={activeKey===item.key?'page':undefined}>{item.label}</Link>)}
   </div>
+  {!compact&&<div className="treatment-category-picker">
+   <Dialog open={open} onOpenChange={setOpen}>
+    <DialogTrigger asChild><button type="button" className="treatment-category-picker-button" aria-label={active?`Escolher categoria. Atual: ${active.label}`:'Escolher categoria'}><span>{active?.label??'Escolher categoria'}</span><ChevronDown size={18} aria-hidden="true"/></button></DialogTrigger>
+    <DialogContent ref={sheet} className="treatment-category-sheet" onOpenAutoFocus={event=>{event.preventDefault();(sheet.current?.querySelector<HTMLAnchorElement>('[aria-current="page"]')??sheet.current?.querySelector<HTMLAnchorElement>('a'))?.focus({preventScroll:true});}}>
+     <DialogHeader><DialogTitle className="font-sans text-lg font-semibold not-italic text-[#65594E]">Escolher categoria</DialogTitle><DialogDescription className="sr-only">Escolha uma das categorias para consultar os seus tratamentos.</DialogDescription></DialogHeader>
+     <div className="treatment-category-sheet-options" onKeyDown={navigateKeys}>
+      {items.map(item=><Link key={item.key} className="treatment-category-sheet-link" to={item.href} aria-current={activeKey===item.key?'page':undefined} onClick={()=>setOpen(false)}><span>{item.label}</span>{activeKey===item.key&&<Check size={18} aria-hidden="true"/>}</Link>)}
+     </div>
+    </DialogContent>
+   </Dialog>
+  </div>}
  </nav>;
 }

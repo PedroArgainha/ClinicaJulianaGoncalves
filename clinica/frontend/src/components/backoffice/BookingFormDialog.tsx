@@ -153,7 +153,7 @@ export default function BookingFormDialog({ mode: formMode, booking, initialDate
           <div className="space-y-5">
             <label className={label}>Email<input className={`${field} ${formMode === 'edit' ? 'cursor-not-allowed !bg-neutral-50 text-neutral-500' : ''}`} type="email" maxLength={200} value={customerEmail} onChange={e => { setCustomerEmail(e.target.value); if (e.target.value.trim() || customerPhone.trim()) setContactError(''); }} disabled={formMode === 'edit'} aria-invalid={Boolean(contactError)} /></label>
             <label className={label}>Telemóvel<input className={`${field} ${formMode === 'edit' ? 'cursor-not-allowed !bg-neutral-50 text-neutral-500' : ''}`} type="tel" maxLength={40} pattern="[+0-9 ()-]{7,40}" title="Introduza um número de telefone válido." value={customerPhone} onChange={e => { setCustomerPhone(e.target.value); if (e.target.value.trim() || customerEmail.trim()) setContactError(''); }} disabled={formMode === 'edit'} aria-invalid={Boolean(contactError)} /></label>
-            {contactError && <p role="alert" className="text-xs text-red-700">{contactError}</p>}
+            {contactError && <p role="alert" className="text-xs text-destructive">{contactError}</p>}
           </div>
           {formMode === 'new' && <label className="flex items-center gap-2 text-sm text-neutral-600"><input type="checkbox" checked={reminder} onChange={e => setReminder(e.target.checked)} /> Pedir lembrete</label>}
           <DialogFooter><button type="button" className={baseButton} onClick={onClose} disabled={busy}>Voltar</button>

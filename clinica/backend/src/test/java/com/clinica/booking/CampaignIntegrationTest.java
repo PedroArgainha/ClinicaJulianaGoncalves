@@ -38,6 +38,7 @@ class CampaignIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired CampaignRepository campaigns;
     @Autowired TreatmentRepository treatments;
+    @Autowired StaffRepository staff;
     @Autowired BookingRepository bookings;
     @Autowired EntityManager em;
     @MockitoBean Clock clock;
@@ -63,6 +64,36 @@ class CampaignIntegrationTest {
         return mvc.perform(post("/api/owner/campaigns").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token)).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(payload)));
     }
     private JsonNode current() throws Exception {return body(mvc.perform(get("/api/campaigns")).andExpect(status().isOk()));}
+
+    @Test void listsEachOfferOnceWhenTreatmentsHaveMultipleStaff() throws Exception {
+        var ownerCookie = new jakarta.servlet.http.Cookie("CLINICA_SESSION", owner());
+        var selected = ids().subList(0, 3);
+        var qualifiedStaff = new LinkedHashSet<>(staff.findAll());
+        assertTrue(qualifiedStaff.size() >= 2);
+        for (Long treatmentId : selected) {
+            treatments.findById(treatmentId).orElseThrow().getQualifiedStaff().addAll(qualifiedStaff);
+        }
+        em.flush();
+
+        var draft = payload("Três ofertas", "2027-07-01", "2027-07-03", false, selected);
+        long campaignId = body(create(ownerCookie.getValue(), draft).andExpect(status().isCreated())).get("id").asLong();
+        em.flush();
+        em.clear();
+
+        var listed = body(mvc.perform(get("/api/owner/campaigns").cookie(ownerCookie)).andExpect(status().isOk())).get(0);
+        List<Long> listedIds = new ArrayList<>();
+        listed.get("offerIds").forEach(offerId -> listedIds.add(offerId.asLong()));
+        assertEquals(selected, listedIds);
+        assertEquals(3, listed.get("offers").size());
+
+        draft.put("active", true);
+        mvc.perform(put("/api/owner/campaigns/{id}", campaignId).cookie(ownerCookie)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(draft)))
+                .andExpect(status().isOk());
+        em.flush();
+        em.clear();
+        assertEquals(3, current().get(0).get("offers").size());
+    }
 
     @Test void persistsOrderedReferencesAndShowsLiveServiceContent() throws Exception {
         String owner=owner();List<Long> selected=ids().subList(0,3);

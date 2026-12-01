@@ -88,8 +88,8 @@ export default function ReservationsPanel() {
     <div className="clinic-topbar">
       <div className="reservations-search"><Search aria-hidden="true" size={16}/><input className="clinic-control" placeholder="Pesquisar marcações…" aria-label="Pesquisar marcações" value={search} maxLength={200} onChange={e => setSearch(e.target.value)}/></div>
       <div className="clinic-actions">
-        <button className={`clinic-btn ${showFilters?'active':''}`} onClick={() => setShowFilters(x => !x)}><SlidersHorizontal size={16}/> Filtros</button>
-        <button className="clinic-btn" onClick={() => {resetPage();setSort(x => x === 'asc'?'desc':'asc');}}><ArrowUpDown size={16}/> {sort === 'asc'?'Mais antigas':'Mais recentes'}</button>
+        <button className={`clinic-btn ${showFilters?'active':''}`} onClick={() => setShowFilters(x => !x)}><SlidersHorizontal size={16}/><span>Filtros</span></button>
+        <button className="clinic-btn" onClick={() => {resetPage();setSort(x => x === 'asc'?'desc':'asc');}}><ArrowUpDown size={16}/><span>{sort === 'asc'?'Mais antigas':'Mais recentes'}</span></button>
       </div>
     </div>
     {showFilters && <div className="mb-5 flex flex-wrap items-end gap-3 border border-[#e3d7c6] bg-[#faf7f2] p-4">
@@ -97,8 +97,8 @@ export default function ReservationsPanel() {
       <label className="flex flex-col gap-1 text-xs text-[#795a37]">Até<input className="clinic-control" type="date" min={fromDate||today} max={limit} value={toDate} onChange={e => {resetPage();setToDate(e.target.value);}}/></label>
       <button className="clinic-btn" onClick={() => {resetPage();setFromDate(today);setToDate(limit);setSearch('');}}>Limpar filtros</button>
     </div>}
-    {!range && <p role="alert" className="mb-4 text-red-700 text-sm">Escolha um período entre hoje e o mesmo dia do próximo mês.</p>}
-    {error && <p role="alert" className="mb-4 text-red-700 text-sm">{error}</p>}
+    {!range && <p role="alert" className="mb-4 text-destructive text-sm">Escolha um período entre hoje e o mesmo dia do próximo mês.</p>}
+    {error && <p role="alert" className="mb-4 text-destructive text-sm">{error}</p>}
     <div className="clinic-table-wrap"><table className="clinic-table"><thead><tr><th>Data e hora</th><th>Serviço</th><th>Cliente</th><th>Contacto</th><th>Ações</th></tr></thead>
       <tbody>{!loading && !error && range && bookings.map(b => <tr key={b.id} className={isNew(b)?'reservation-new':undefined} data-new={isNew(b)}>
         <td className="whitespace-nowrap">{dateTime(b.startsAt)}</td><td>{b.treatmentName}</td><td>{b.customerName}{isNew(b)&&<span className="sr-only"> — Nova desde a última consulta</span>}</td><td>{b.customerEmail||b.customerPhone||'—'}</td>
@@ -111,7 +111,7 @@ export default function ReservationsPanel() {
       {!loading && !error && range && bookings.length === 0 && <div className="clinic-empty">Nenhuma marcação encontrada neste período.</div>}
     </div>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-[#806b51]">Página {page+1} · {loading?'A carregar…':`${bookings.length} reservas nesta página`} · Até 20 por página.</p>
+      <p className="text-xs text-[#806b51]">Página {page+1} · {loading?'A carregar…':`${bookings.length} reservas nesta página`}</p>
       <div className="flex gap-2"><button type="button" className="clinic-btn" aria-label="Página anterior" disabled={loading||page===0||!!error||!range} onClick={()=>setPage(value=>value-1)}><ChevronLeft size={16}/></button><button type="button" className="clinic-btn" aria-label="Página seguinte" disabled={loading||!hasNext||!!error||!range} onClick={()=>setPage(value=>value+1)}><ChevronRight size={16}/></button></div>
     </div>
     {editing && <BookingFormDialog key={editing.id} mode="edit" booking={editing} initialDate={localDay(editing.startsAt)} onClose={() => setEditing(null)} onSaved={() => {setEditing(null);refresh();}}/>}

@@ -182,16 +182,16 @@ export default function ClinicHours() {
     try{await deleteStaffAbsence(id);toast.success('Ausência removida.');await load();}catch(cause){setDialogError((cause as Error).message);}finally{setSaving(false);}
   }
 
-  return <div className="mx-auto max-w-[1400px] pb-12">
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+  return <div className="w-full pb-12">
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold text-[#1F1C19]">Horários</h1>
-        <p className="mt-1 text-sm text-[#88776A]">Selecione um dia para alterar o horário de funcionamento.</p>
+        <h1 className="clinic-page-heading">Horários</h1>
+        <p className="text-sm text-[#88776A]">Selecione um dia para alterar o horário de funcionamento.</p>
       </div>
       <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={loading || !people.length} onClick={()=>openAbsence(today)}>Ausência de colaboradora</button><button type="button" className={button} onClick={() => { setPeriodError(''); setPeriodStart(today); setPeriodEnd(today); setPeriodOpen(true); }}>Encerrar período</button></div>
     </header>
 
-    {error && <p role="alert" className="mb-4 border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {error && <p role="alert" className="mb-4 border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive">{error}</p>}
     <MonthCalendar month={month} onMonthChange={setMonth} today={today} renderDay={(date, cellClass, dayNumber) => {
           const schedule = daysByDate.get(date);
           const closed = schedule?.windows.length === 0;
@@ -199,20 +199,20 @@ export default function ClinicHours() {
           const hours = schedule?.windows.map(window => `${shortTime(window.start)}–${shortTime(window.end)}`).join(', ') ?? '';
           const label = !schedule ? '' : closed ? 'Encerrado' : special ? `Horário especial · ${hours}` : `Horário habitual · ${hours}`;
           const cellColor = closed
-            ? 'bg-[#FCEDEA] hover:bg-[#F8E1DC]'
+            ? 'bg-destructive-surface hover:bg-destructive-border/35'
             : special
               ? 'bg-[#FFF6E7] hover:bg-[#FDEED6]'
               : 'bg-white hover:bg-[#F7F3EE]';
           return <button key={date} type="button" disabled={loading || !schedule} onClick={() => selectDay(date)} aria-label={`${longDate(date)}${label ? `, ${label}` : ''}`} className={`${cellClass} ${cellColor}`}>
             {dayNumber}
             {absences.some(a=>a.date===date) && <span className="text-left text-[10px] text-[#795A37]">Ausências · {absences.filter(a=>a.date===date).map(a=>a.staffName).filter((name,index,names)=>names.indexOf(name)===index).join(', ')}</span>}
-            {(closed || special) && <span className={`mt-auto line-clamp-2 text-left text-[10px] font-medium leading-tight sm:text-xs ${closed ? 'text-[#8F3D32]' : 'text-[#795A37]'}`}>{closed ? 'Encerrado' : `Especial · ${hours}`}</span>}
+            {(closed || special) && <span className={`mt-auto line-clamp-2 text-left text-[10px] font-medium leading-tight sm:text-xs ${closed ? 'text-destructive' : 'text-[#795A37]'}`}>{closed ? 'Encerrado' : `Especial · ${hours}`}</span>}
           </button>;
         }}>
       <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#E6D9CA] px-4 py-3 text-xs text-[#75685C] sm:px-5">
         <span className="flex items-center gap-2"><i className="h-3 w-3 border border-[#93714B] bg-[#93714B]"/>Hoje</span>
         <span className="flex items-center gap-2"><i className="h-3 w-3 border border-[#c8a26c] bg-[#FFF6E7]"/>Horário especial</span>
-        <span className="flex items-center gap-2"><i className="h-3 w-3 border border-[#DDA69C] bg-[#FCEDEA]"/>Encerrado</span>
+        <span className="flex items-center gap-2"><i className="h-3 w-3 border border-destructive-border bg-destructive-surface"/>Encerrado</span>
         <span className="flex items-center gap-2"><i className="h-3 w-3 border border-[#E6D9CA] bg-white"/>Horário habitual</span>
       </div>
       {loading && <p className="border-t border-[#E6D9CA] px-4 py-2 text-xs text-[#88776A]">A carregar calendário…</p>}
@@ -229,7 +229,7 @@ export default function ClinicHours() {
           <label className="flex cursor-pointer items-center gap-3 text-sm"><input type="radio" checked={mode === 'closed'} onChange={() => setMode('closed')} className="accent-[#93714B]"/>Encerrar o dia inteiro</label>
           <label className="flex cursor-pointer items-center gap-3 text-sm"><input type="radio" checked={mode === 'custom'} onChange={() => { if (!windows.length) setWindows([{ start: '10:00', end: '13:00' }]); setMode('custom'); }} className="accent-[#93714B]"/>Definir horário especial</label>
           {mode === 'custom' && <TimeWindows windows={windows} onChange={setWindows}/>}
-          {dialogError && <p role="alert" className="border border-red-200 bg-red-50 p-3 text-sm text-red-700">{dialogError}</p>}
+          {dialogError && <p role="alert" className="border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive">{dialogError}</p>}
         </div>
         <section className="mt-6 border-t border-[#E6D9CA] pt-4">
           <h3 className="mb-3 text-xs uppercase tracking-wider text-[#88776A]">Ausências de colaboradoras</h3>
@@ -267,7 +267,7 @@ export default function ClinicHours() {
           <label className="space-y-1 text-sm">Data inicial<input type="date" className={input} value={periodStart} onChange={event => setPeriodStart(event.target.value)}/></label>
           <label className="space-y-1 text-sm">Data final<input type="date" className={input} value={periodEnd} min={periodStart} onChange={event => setPeriodEnd(event.target.value)}/></label>
         </div>
-        {periodError && <p role="alert" className="mt-4 border border-red-200 bg-red-50 p-3 text-sm text-red-700">{periodError}</p>}
+        {periodError && <p role="alert" className="mt-4 border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive">{periodError}</p>}
         <DialogFooter>
           <button type="button" className={button} disabled={saving} onClick={() => setPeriodOpen(false)}>Cancelar</button>
           <button type="button" className={primary} disabled={saving} onClick={closePeriod}><Save size={15}/>{saving ? 'A guardar…' : 'Confirmar encerramento'}</button>

@@ -54,6 +54,8 @@ function AccountBookingUpdates({ storageKey, children }: { storageKey: string; c
       seen.current = readSeen(storageKey);
       void refresh();
     };
+    const pushMessage=(event:MessageEvent)=>{if(event.data?.type==='clinica:new-booking')window.dispatchEvent(new Event(changedEvent));};
+    navigator.serviceWorker?.addEventListener('message',pushMessage);
     void refresh();
     const timer = window.setInterval(() => { void refresh(); }, 30000);
     window.addEventListener('focus', refresh);
@@ -62,6 +64,7 @@ function AccountBookingUpdates({ storageKey, children }: { storageKey: string; c
     window.addEventListener('storage', sync);
     return () => {
       active = false;
+      navigator.serviceWorker?.removeEventListener('message',pushMessage);
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
       window.removeEventListener(changedEvent, refresh);

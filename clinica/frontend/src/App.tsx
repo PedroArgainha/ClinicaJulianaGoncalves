@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
@@ -16,6 +16,7 @@ import ClinicHours from '@/pages/ClinicHours';
 import Home from '@/pages/Home';
 import Login from '@/pages/Login';
 import ActivateAccess from '@/pages/ActivateAccess';
+import { ComplaintsPage, PrivacyPage, TermsPage } from '@/pages/LegalPages';
 import SecurityCheck from '@/components/SecurityCheck';
 
 function ScrollManager() {
@@ -47,11 +48,12 @@ function NotFound() {
 
 export default function App() {
   const location = useLocation();
+  const isLoginPage = useMatch('/entrada');
   return (
     <>
       <ScrollManager /><SecurityCheck/>
       {!location.pathname.startsWith('/painel') && <Header />}
-      <main id="conteudo">
+      <main id="conteudo" className={isLoginPage ? 'bg-white' : undefined}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/servicos" element={<Services />} />
@@ -61,6 +63,9 @@ export default function App() {
           <Route path="/reservar" element={<Book />} />
           <Route path="/entrada" element={<Login />} />
           <Route path="/ativar-acesso" element={<ActivateAccess/>}/>
+          <Route path="/termos-e-condicoes" element={<TermsPage />} />
+          <Route path="/politica-de-privacidade" element={<PrivacyPage />} />
+          <Route path="/livro-de-reclamacoes" element={<ComplaintsPage />} />
           <Route path="/painel" element={<Dashboard />}>
             <Route index element={<Overview/>}/>
             <Route path="agenda" element={<Agenda/>}/>

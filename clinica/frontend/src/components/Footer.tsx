@@ -4,11 +4,13 @@ import { Logo } from "./Logo";
 import { Copyright } from "lucide-react";
 import { useCookieConsent } from "@/components/CookieConsent";
 
+const legalLinkClass = "text-[10px] md:text-xs tracking-wide font-light text-[#93714B] hover:underline underline-offset-4";
+
 export function Footer() {
   const { openPreferences } = useCookieConsent();
 
   return (
-    <footer className="bg-[#F5EFE6]">
+    <footer className="bg-background/95 backdrop-blur-md">
       <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-6 md:gap-0 py-8 px-8 lg:px-24">
         <div className="flex flex-wrap justify-center md:justify-start gap-6 md:gap-10">
           <Link
@@ -16,6 +18,12 @@ export function Footer() {
             className="text-xs tracking-widest font-light text-[#93714B] hover:underline underline-offset-4"
           >
             SERVIÇOS
+          </Link>
+          <Link
+            to="/campanhas"
+            className="text-xs tracking-widest font-light text-[#93714B] hover:underline underline-offset-4"
+          >
+            CAMPANHAS
           </Link>
           <Link
             to="/reservar"
@@ -93,10 +101,13 @@ export function Footer() {
       <div className="mx-8 lg:mx-24 border-t border-[#93714B]/20" />
 
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 py-6 px-8 lg:px-24">
-        <div className="flex items-center gap-1 text-xs text-[#93714B] font-light">
-          <span>{new Date().getFullYear()}</span>
-          <Copyright size={12} strokeWidth={1.5} />
-          <span>{site.name}</span>
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#93714B] font-light md:justify-start">
+          <span className="inline-flex items-center gap-1">
+            {new Date().getFullYear()}
+            <Copyright size={12} strokeWidth={1.5} />
+            {site.name}
+          </span>
+          <span>· Website desenvolvido por Pedro Argainha</span>
         </div>
 
         <div className="flex flex-wrap justify-center md:justify-end gap-4 md:gap-6">
@@ -107,12 +118,9 @@ export function Footer() {
           >
             Gerir cookies
           </button>
-          {[
-            'Termos e condições',
-            'Política de privacidade',
-            'Política de cookies',
-            'Livro de reclamações',
-          ].map(label => <span key={label} aria-disabled="true" title="Documento ainda não disponibilizado pela clínica" className="text-[10px] md:text-xs tracking-wide font-light text-[#93714B]">{label}</span>)}
+          <Link className={legalLinkClass} to="/termos-e-condicoes">Termos e condições</Link>
+          <Link className={legalLinkClass} to="/politica-de-privacidade">Política de privacidade</Link>
+          <Link className={legalLinkClass} to="/livro-de-reclamacoes">Livro de reclamações</Link>
         </div>
       </div>
     </footer>

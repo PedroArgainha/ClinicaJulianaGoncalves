@@ -27,6 +27,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         @Param("search") String search, Pageable pageable);
 
 
+    @EntityGraph(attributePaths = {"treatment"})
+    List<Booking> findFirst5ByStatusAndStartsAtGreaterThanEqualOrderByStartsAtAscIdAsc(BookingStatus status, Instant from);
+
+    @EntityGraph(attributePaths = {"treatment"})
+    List<Booking> findFirst5ByStatusOrderByCreatedAtDescIdDesc(BookingStatus status);
+
     @Query("select b.treatment.id from Booking b where b.status = :status group by b.treatment.id order by count(b) desc, b.treatment.id asc")
     List<Long> findMostBookedTreatmentIds(@Param("status") BookingStatus status);
 

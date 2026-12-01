@@ -52,12 +52,21 @@ type PhotoProps = Omit<React.ComponentProps<'img'>, 'src' | 'alt'> & {
   label?: string;
 };
 
+function isLocalImage(src: string | null | undefined): src is string {
+  if (!src) return false;
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 export function Photo({ src, alt, label, className, ...rest }: PhotoProps) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
 
   const fallback = useMemo(() => placeholder(label ?? alt), [label, alt]);
-  const usingFallback = !src || failed;
+  const usingFallback = failed || !isLocalImage(src);
 
   return (
     <img

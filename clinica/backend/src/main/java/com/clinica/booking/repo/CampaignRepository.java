@@ -8,9 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface CampaignRepository extends JpaRepository<Campaign, Long> {
-  @EntityGraph(attributePaths = {"offers", "offers.treatment", "offers.treatment.qualifiedStaff", "offers.treatment.category"})
+  // Carregar as colaboradoras à parte evita repetir uma oferta por cada colaboradora habilitada.
+  @EntityGraph(attributePaths = {"offers", "offers.treatment"})
   List<Campaign> findAllByOrderBySortOrderAscIdAsc();
-  @EntityGraph(attributePaths = {"offers", "offers.treatment", "offers.treatment.qualifiedStaff", "offers.treatment.category"})
+  @EntityGraph(attributePaths = {"offers", "offers.treatment"})
   @Query("select c from Campaign c where c.active = true and c.startsOn <= :today and c.endsOn >= :today order by c.sortOrder asc, c.id asc")
   List<Campaign> activeOn(@Param("today") LocalDate today);
   @Query("select count(c) from Campaign c where c.active = true and (:exclude is null or c.id <> :exclude) and c.startsOn <= :to and c.endsOn >= :from")

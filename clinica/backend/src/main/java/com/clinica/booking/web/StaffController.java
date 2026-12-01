@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.Clock;
 import java.time.LocalTime;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
@@ -55,7 +56,7 @@ public class StaffController {
             String customerPhone,
             Instant createdAt, Integer priceCents, Integer originalPriceCents, java.math.BigDecimal discountPercentage, String campaignTitle, String notes) {}
 
-    public record BookingStats(long today, long thisWeek, long createdToday) {}
+    public record BookingStats(long today, long thisWeek, long createdToday, long previousDay, long previousWeek, long createdPreviousDay) {}
 
     public record Window(
             @Min(value = 1, message = "Dia inválido.") @Max(value = 7, message = "Dia inválido.") int dayOfWeek,
@@ -69,6 +70,7 @@ public class StaffController {
     private final StaffService staffService;
     private final AppProperties props;
     private final ClinicScheduleService clinicSchedule;
+    private final Clock clock;
 
     public StaffController(
             StaffRepository staff,
@@ -77,7 +79,7 @@ public class StaffController {
             BookingService bookingService,
             StaffService staffService,
             AppProperties props,
-            ClinicScheduleService clinicSchedule) {
+            ClinicScheduleService clinicSchedule, Clock clock) {
         this.staff = staff;
         this.bookings = bookings;
         this.availability = availability;
@@ -85,6 +87,7 @@ public class StaffController {
         this.staffService = staffService;
         this.props = props;
         this.clinicSchedule = clinicSchedule;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -162,19 +165,37 @@ public class StaffController {
                 BookingStatus.CONFIRMED, since == null ? Instant.EPOCH : since, asOf), asOf);
     }
 
+    public record BookingOverview(BookingStats stats, List<BookingView> upcoming, List<BookingView> recent) {}
+
+    /** Dashboard lists are limited in SQL: never fetch the entire reservation history. */
+    @GetMapping("/bookings/overview")
+    @Transactional(readOnly = true)
+    public BookingOverview bookingOverview(Authentication auth) {
+        return new BookingOverview(bookingStats(auth),
+                bookings.findFirst5ByStatusAndStartsAtGreaterThanEqualOrderByStartsAtAscIdAsc(BookingStatus.CONFIRMED, clock.instant())
+                        .stream().map(StaffController::view).toList(),
+                bookings.findFirst5ByStatusOrderByCreatedAtDescIdDesc(BookingStatus.CONFIRMED)
+                        .stream().map(StaffController::view).toList());
+    }
+
     @GetMapping("/bookings/stats")
     @Transactional(readOnly = true)
     public BookingStats bookingStats(Authentication auth) {
-        LocalDate today = LocalDate.now(props.zone());
+        LocalDate today = LocalDate.ofInstant(clock.instant(), props.zone());
         Instant dayFrom = today.atStartOfDay(props.zone()).toInstant();
         Instant dayTo = today.plusDays(1).atStartOfDay(props.zone()).toInstant();
+        Instant previousDayFrom = today.minusDays(1).atStartOfDay(props.zone()).toInstant();
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         Instant weekFrom = monday.atStartOfDay(props.zone()).toInstant();
         Instant weekTo = monday.plusDays(7).atStartOfDay(props.zone()).toInstant();
+        Instant previousWeekFrom = monday.minusDays(7).atStartOfDay(props.zone()).toInstant();
         return new BookingStats(
                 bookings.countStartsInRange(BookingStatus.CONFIRMED, dayFrom, dayTo),
                 bookings.countStartsInRange(BookingStatus.CONFIRMED, weekFrom, weekTo),
-                bookings.countCreatedInRange(BookingStatus.CONFIRMED, dayFrom, dayTo));
+                bookings.countCreatedInRange(BookingStatus.CONFIRMED, dayFrom, dayTo),
+                bookings.countStartsInRange(BookingStatus.CONFIRMED, previousDayFrom, dayFrom),
+                bookings.countStartsInRange(BookingStatus.CONFIRMED, previousWeekFrom, weekFrom),
+                bookings.countCreatedInRange(BookingStatus.CONFIRMED, previousDayFrom, dayFrom));
     }
 
     @PostMapping("/bookings/{bookingId}/cancel")

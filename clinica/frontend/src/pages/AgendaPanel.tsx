@@ -133,14 +133,14 @@ export default function AgendaPanel() {
       </div>
     </header>
     {(loading || scheduleLoading) && <p role="status" className="text-sm text-[#806b51]">A carregar agenda…</p>}
-    {(error || scheduleError) && <p role="alert" className="text-sm text-red-700">{error || scheduleError}</p>}
+    {(error || scheduleError) && <p role="alert" className="text-sm text-destructive">{error || scheduleError}</p>}
     {!loading && !scheduleLoading && !error && !scheduleError && (view === 'day' || view === 'week') && <AgendaTimeGrid days={days} listDay={listDay} windows={windows} onDay={openDay} onBooking={setSelected} onCreate={(date, hour) => openForm('new', undefined, hour, date)}/>}
     {!loading && !scheduleLoading && !error && !scheduleError && view === 'month' && <div className="agenda-month-scroll">
       <MonthCalendar showNavigation={false} month={focus} onMonthChange={setFocus} today={isoDay(new Date().toISOString())} className="agenda-month" renderDay={(date, cellClass, dayNumber) => {
         const dateValue = parseDate(date);
         const items = listDay(dateValue);
         const closed = windows(dateValue).length === 0;
-        return <button type="button" className={`${cellClass} agenda-month-cell ${closed ? 'bg-[#FCEDEA]' : 'bg-white'}`}
+        return <button type="button" className={`${cellClass} agenda-month-cell ${closed ? 'bg-destructive-surface' : 'bg-white'}`}
           aria-label={`Abrir dia ${dateLabel(dateValue)}, ${items.length} ${items.length === 1 ? 'marcação' : 'marcações'}${closed ? ', encerrado' : ''}`}
           onClick={() => openDay(dateValue)}>
           <span className="agenda-month-day">{dayNumber}{items.length > 0 && <span className="agenda-month-count">{items.length}</span>}</span>
@@ -151,7 +151,7 @@ export default function AgendaPanel() {
             })}
           </span>
           {items.length > monthMarkerLimit && <span className="agenda-month-more">+{items.length - monthMarkerLimit}</span>}
-          {closed && <span className="mt-auto pt-1 text-[10px] text-[#8F3D32]">Encerrado</span>}
+          {closed && <span className="mt-auto pt-1 text-[10px] text-destructive">Encerrado</span>}
         </button>;
       }}><p className="border-t border-[#E6D9CA] px-3 py-2 text-xs text-[#88776A]">Cada retângulo representa uma marcação.</p></MonthCalendar>
     </div>}
@@ -176,7 +176,7 @@ export default function AgendaPanel() {
 
     <Dialog open={cancelTarget !== null} onOpenChange={open => { if (!open && !busy) setCancelTarget(null); }}>
       <DialogContent className="bg-white"><DialogHeader><DialogTitle>Cancelar reserva?</DialogTitle><DialogDescription>Esta operação cancela a marcação de {cancelTarget?.customerName} e liberta o horário.</DialogDescription></DialogHeader>
-        <DialogFooter><button className={baseButton} onClick={() => setCancelTarget(null)}>Voltar</button><button className="clinic-btn !bg-red-700 !text-white" disabled={busy} onClick={confirmCancel}>{busy ? 'A cancelar…' : 'Confirmar cancelamento'}</button></DialogFooter>
+        <DialogFooter><button className={baseButton} onClick={() => setCancelTarget(null)}>Voltar</button><button className="clinic-btn !bg-destructive !text-destructive-foreground" disabled={busy} onClick={confirmCancel}>{busy ? 'A cancelar…' : 'Confirmar cancelamento'}</button></DialogFooter>
       </DialogContent>
     </Dialog>
   </div>;
