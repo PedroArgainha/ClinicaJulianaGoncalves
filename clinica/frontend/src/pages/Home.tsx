@@ -68,7 +68,7 @@ const homeCategories=treatmentAreas.map(area=>({...area,imageUrl:area.key==='med
 function Services() {
   const { categories } = useCatalog();
   return (
-    <section id="servicos" className="bg-white px-6 pt-32 pb-12 md:pt-48 md:pb-16" aria-labelledby="servicos-title">
+    <section id="servicos" className="bg-white px-6 pt-12 pb-12 md:pt-16 md:pb-16" aria-labelledby="servicos-title">
       <SectionTitle overline="OS NOSSOS" id="servicos-title" showDivider={false}><span className="text-[#93714B]">Serviços e Tratamentos</span></SectionTitle>
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-3 md:gap-x-8">
         {homeCategories.map(category => {

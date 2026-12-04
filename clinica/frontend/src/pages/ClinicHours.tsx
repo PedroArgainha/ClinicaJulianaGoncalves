@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Save } from 'lucide-react';
+import { Bell, RotateCcw, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/backoffice/ui/dialog';
 import MonthCalendar from '@/components/backoffice/MonthCalendar';
+import BookingNotifications from '@/components/backoffice/BookingNotifications';
 import { useAuth } from '@/lib/auth';
 import {
   getClinicEffective, resetClinicOverride, saveClinicOverrides, getSchedulePeople, getStaffAbsences, createStaffAbsence, deleteStaffAbsence, type SchedulePerson, type StaffAbsence,
@@ -48,6 +49,7 @@ function TimeWindows({ windows, onChange }: { windows: ClinicTimeWindow[]; onCha
 }
 
 export default function ClinicHours() {
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
   const { session, signOut } = useAuth();
   const token = session?.token ?? '';
   const authenticated = !!session;
@@ -188,9 +190,15 @@ export default function ClinicHours() {
         <h1 className="clinic-page-heading">Horários</h1>
         <p className="text-sm text-[#88776A]">Selecione um dia para alterar o horário de funcionamento.</p>
       </div>
-      <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={loading || !people.length} onClick={()=>openAbsence(today)}>Ausência de colaboradora</button><button type="button" className={button} onClick={() => { setPeriodError(''); setPeriodStart(today); setPeriodEnd(today); setPeriodOpen(true); }}>Encerrar período</button></div>
+      <div className="flex flex-wrap gap-2"><button type="button" className={button} onClick={()=>setNotificationsOpen(true)}><Bell size={16}/>Receber notificações</button><button type="button" className={button} disabled={loading || !people.length} onClick={()=>openAbsence(today)}>Ausência de colaboradora</button><button type="button" className={button} onClick={() => { setPeriodError(''); setPeriodStart(today); setPeriodEnd(today); setPeriodOpen(true); }}>Encerrar período</button></div>
     </header>
 
+    <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto border-[#E6D9CA] bg-white">
+        <DialogHeader><DialogTitle>Receber notificações</DialogTitle><DialogDescription>Ative os avisos de novas marcações neste dispositivo.</DialogDescription></DialogHeader>
+        <BookingNotifications/>
+      </DialogContent>
+    </Dialog>
     {error && <p role="alert" className="mb-4 border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive">{error}</p>}
     <MonthCalendar month={month} onMonthChange={setMonth} today={today} renderDay={(date, cellClass, dayNumber) => {
           const schedule = daysByDate.get(date);

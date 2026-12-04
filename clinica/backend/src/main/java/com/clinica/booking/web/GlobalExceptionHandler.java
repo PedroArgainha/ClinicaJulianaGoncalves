@@ -49,7 +49,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Map<String, String>> conflict(DataIntegrityViolationException ex) {
-        log.warn("Violação de integridade: {}", ex.getMostSpecificCause().getMessage());
+        log.warn("Não foi possível guardar um registo devido a uma restrição de integridade.");
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", "Não foi possível guardar: já existe um registo igual."));
     }

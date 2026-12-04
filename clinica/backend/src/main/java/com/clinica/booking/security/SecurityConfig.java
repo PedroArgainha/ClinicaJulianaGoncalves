@@ -13,7 +13,7 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 @Configuration @EnableConfigurationProperties(AuthSettings.class)
 public class SecurityConfig {
- @Bean SecurityFilterChain filterChain(HttpSecurity http,StaffRepository staff,EmailAuthService auth,AuthSettings settings,org.springframework.beans.factory.ObjectProvider<LocalDevelopmentAccess> local)throws Exception{
+ @Bean SecurityFilterChain filterChain(HttpSecurity http,StaffRepository staff,EmailAuthService auth,AuthSettings settings)throws Exception{
   var csrf=new CookieCsrfTokenRepository();csrf.setCookieName("CLINICA_CSRF");csrf.setCookieCustomizer(c->c.httpOnly(true).secure(settings.secureCookies()).sameSite("Strict").path("/"));
   http.cors(Customizer.withDefaults()).csrf(c->c.csrfTokenRepository(csrf))
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -28,7 +28,7 @@ public class SecurityConfig {
     .requestMatchers("/api/owner/**").hasRole("OWNER")
     .requestMatchers("/api/staff/**").authenticated().anyRequest().denyAll())
    .exceptionHandling(e->e.accessDeniedHandler((req,res,cause)->{res.setStatus(403);res.setCharacterEncoding("UTF-8");res.setContentType("application/json");boolean csrfError=cause instanceof org.springframework.security.web.csrf.CsrfException;res.getWriter().write(csrfError?"{\"code\":\"CSRF_INVALID\",\"message\":\"Atualize a ligação segura e tente novamente.\"}":"{\"code\":\"ACCESS_DENIED\",\"message\":\"Não tem permissão para esta operação.\"}");}).authenticationEntryPoint((req,res,cause)->{res.setStatus(401);res.setCharacterEncoding("UTF-8");res.setContentType("application/json");res.getWriter().write("{\"message\":\"Inicie sessão para continuar.\"}");}))
-   .addFilterBefore(new SessionAuthenticationFilter(auth,staff,local.getIfAvailable()),AnonymousAuthenticationFilter.class);
+   .addFilterBefore(new SessionAuthenticationFilter(auth,staff),AnonymousAuthenticationFilter.class);
   return http.build();
  }
  @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}

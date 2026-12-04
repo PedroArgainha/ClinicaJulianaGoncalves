@@ -24,10 +24,12 @@ services:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://db:5432/clinica
+      SPRING_PROFILES_ACTIVE: production
       DB_USER: clinica
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (mín. 32 caracteres)}
       OWNER_EMAIL: ${OWNER_EMAIL:?defina OWNER_EMAIL no .env}
+      OWNER_NAME: ${OWNER_NAME:-Administração}
       OWNER_PASSWORD: ${OWNER_PASSWORD:?defina OWNER_PASSWORD no .env}
       AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:?defina AUTH_PUBLIC_URL com o endereço HTTPS do site}
       AUTH_SECURE_COOKIES: "true"
@@ -39,8 +41,9 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: native
       CLINIC_NAME: ${CLINIC_NAME:-Clínica}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      NOTIFICATION_EMAIL: ${NOTIFICATION_EMAIL:-}
       MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM com um remetente autorizado}
-      SPRING_MAIL_HOST: ${SMTP_HOST:?defina SMTP_HOST}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-smtp-relay.brevo.com}
       SPRING_MAIL_PORT: ${SMTP_PORT:-587}
       SPRING_MAIL_USERNAME: ${SMTP_USER:?defina SMTP_USER}
       SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:?defina SMTP_PASSWORD}
@@ -49,6 +52,9 @@ services:
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE: "${SMTP_IMPLICIT_TLS:-false}"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY: "true"
+      SMS_ENABLED: ${SMS_ENABLED:-false}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SMS_SENDER: ${BREVO_SMS_SENDER:-}
 
   web:
     build: ./frontend

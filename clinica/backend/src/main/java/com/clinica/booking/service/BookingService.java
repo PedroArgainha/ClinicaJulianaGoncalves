@@ -140,6 +140,10 @@ public class BookingService {
         }
         boolean changedSchedule = !Objects.equals(booking.getStartsAt(), startsAt)
                 || !Objects.equals(booking.getTreatment().getId(), treatmentId);
+        String newEmail = email.isBlank() ? null : email;
+        String newPhone = phone.isBlank() ? null : phone;
+        boolean changedContact = !Objects.equals(booking.getCustomerEmail(), newEmail)
+                || !Objects.equals(booking.getCustomerPhone(), newPhone);
         if (changedSchedule) {
             LocalDate date = startsAt.atZone(props.zone()).toLocalDate();
             boolean available = slots.freeSlots(treatment, date, bookingId).stream()
@@ -152,14 +156,18 @@ public class BookingService {
         booking.setTreatment(treatment);
         booking.setStartsAt(startsAt);
         booking.setEndsAt(startsAt.plus(Duration.ofMinutes(treatment.getDurationMinutes())));
-        booking.setCustomerEmail(email.isBlank() ? null : email);
-        booking.setCustomerPhone(phone.isBlank() ? null : phone);
+        booking.setCustomerEmail(newEmail);
+        booking.setCustomerPhone(newPhone);
+        if (changedSchedule || changedContact) {
+            events.publishEvent(new BookingEvents.Changed(info(booking)));
+        }
         return booking;
     }
 
     /** Cancela uma marcação. A dona pode cancelar qualquer uma; cada colaboradora só as suas. */
     @Transactional
     public void cancel(Long bookingId, Long actorId, boolean actorIsOwner) {
+        staff.lockAllForBooking();
         Booking booking = bookings
                 .findWithRefsById(bookingId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Marcação não encontrada."));
@@ -173,10 +181,8 @@ public class BookingService {
 
     private static BookingEvents.Info info(Booking b) {
         return new BookingEvents.Info(
-                b.getCustomerName(),
                 b.getCustomerEmail(),
                 b.getCustomerPhone(),
-                b.getTreatment().getName(),
                 b.getStartsAt());
     }
 }

@@ -59,7 +59,13 @@ public class DataSeeder implements ApplicationRunner {
             return;
         }
 
-        Staff owner = staffService.create("Juliana", props.ownerEmail(), props.ownerPassword(), Role.OWNER);
+        if (props.ownerPassword().length() < 12
+                || props.ownerPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("OWNER_PASSWORD deve ter pelo menos 12 caracteres e até 72 bytes.");
+        }
+
+        String ownerName = props.ownerName().isBlank() ? "Administração" : props.ownerName().trim();
+        Staff owner = staffService.create(ownerName, props.ownerEmail(), props.ownerPassword(), Role.OWNER);
         log.info("Conta da dona criada: {}", owner.getEmail());
 
         if (!props.seedDemo()) {

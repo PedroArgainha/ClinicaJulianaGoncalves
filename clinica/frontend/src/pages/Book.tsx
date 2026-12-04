@@ -34,7 +34,7 @@ export default function Book() {
  const [isSubmitting,setIsSubmitting]=useState(false);
  const [submitError,setSubmitError]=useState('');
  const [done,setDone]=useState<BookingConfirmation|null>(null);
- const [formData,setFormData]=useState({name:'',email:'',phone:'',notes:''});
+ const [formData,setFormData]=useState({name:'',email:'',phone:'',notes:'',reminderRequested:false});
  const [isServiceDropdownOpen,setIsServiceDropdownOpen]=useState(false);
  const [serviceSearch,setServiceSearch]=useState('');
  const [monthAvailability,setMonthAvailability]=useState<{key:string;days:Day[]}|null>(null);
@@ -144,11 +144,11 @@ export default function Book() {
   if(isSubmitting||!selectedService||!selectedSlot?.available||!quote||quoteError)return;
   if(!detailsRef.current?.reportValidity())return;
   setIsSubmitting(true);setSubmitError('');
-  try{const result=await createBooking({treatmentId:selectedService.id,startsAt:selectedSlot.startsAt,customerName:formData.name.trim(),customerEmail:formData.email.trim(),customerPhone:formData.phone.trim(),notes:formData.notes.trim(),reminderRequested:false,expectedPriceCents:quote.priceCents,...(campaignOfferId?{campaignOfferId}:{})});setDone(result);setStep(2);}
+  try{const result=await createBooking({treatmentId:selectedService.id,startsAt:selectedSlot.startsAt,customerName:formData.name.trim(),customerEmail:formData.email.trim(),customerPhone:formData.phone.trim(),notes:formData.notes.trim(),reminderRequested:formData.reminderRequested,expectedPriceCents:quote.priceCents,...(campaignOfferId?{campaignOfferId}:{})});setDone(result);setStep(2);}
   catch(cause){setSubmitError((cause as Error).message);if(cause instanceof ApiError&&cause.status===409){setSelectedTime(null);setStep(0);setRevision(v=>v+1);}}
   finally{setIsSubmitting(false);}
  }
- function restart(){setDone(null);setStep(0);setSelectedTime(null);setFormData({name:'',email:'',phone:'',notes:''});setSubmitError('');setRevision(v=>v+1);}
+ function restart(){setDone(null);setStep(0);setSelectedTime(null);setFormData({name:'',email:'',phone:'',notes:'',reminderRequested:false});setSubmitError('');setRevision(v=>v+1);}
  const requestedService=services.find(service=>service.id===serviceId);
  if(requestedService?.requiresContact)return <section className="mx-auto max-w-xl px-6 py-16"><h1 className="text-2xl font-semibold">{requestedService.name}</h1><p className="mt-4 text-neutral-500">Este tratamento requer contacto prévio com a clínica.</p><a className="mt-6 inline-flex bg-[#93714B] px-6 py-3 text-white" href={site.phoneHref}>Pedir informações</a></section>;
  return <div className="flex min-h-screen flex-col bg-zinc-50 pb-24 font-sans">
@@ -398,7 +398,7 @@ export default function Book() {
               </p>
             </div>
 
-            <div className="p-6 sm:p-10 space-y-8">
+            <div className="space-y-8 px-6 pt-6 pb-3 sm:px-10 sm:pt-10 sm:pb-4">
               {submitError&&<Notice>{submitError}</Notice>}
               {quoteLoading&&<p role="status" className="text-sm text-neutral-500">A confirmar o preço…</p>}
               <div className="bg-neutral-50 p-4 border border-neutral-100 rounded-sm">
@@ -517,6 +517,12 @@ export default function Book() {
                     />
                   </div>
                 </div>
+                <label className="flex items-start gap-3 text-sm text-foreground">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-gold-deep"
+                    checked={formData.reminderRequested}
+                    onChange={(e) => setFormData(data => ({ ...data, reminderRequested: e.target.checked }))} />
+                  Lembrem-me da minha marcação
+                </label>
                 <p className="text-sm leading-6 text-muted-foreground">
                   Os dados fornecidos serão utilizados para gerir a sua marcação, nos termos da nossa{' '}
                   <Link to="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className="font-medium text-gold-deep underline underline-offset-4">Política de Privacidade<span className="sr-only"> (nova aba)</span></Link>.
@@ -525,7 +531,7 @@ export default function Book() {
             </div>
           </div>
 
-          <div className="p-6 border-t border-neutral-100 bg-white flex gap-3">
+          <div className="flex gap-3 border-t border-neutral-100 bg-white px-6 pt-3 pb-6">
             <button
               onClick={() => setStep(0)}
               disabled={isSubmitting}

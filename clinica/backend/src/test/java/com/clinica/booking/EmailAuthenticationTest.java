@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest(properties={"app.auth.rate-multiplier=1","app.auth.secure-cookies=true"})
+@SpringBootTest(properties={"app.auth.rate-multiplier=1","app.auth.secure-cookies=true","app.auth.local-access=true"})
 @AutoConfigureMockMvc @ActiveProfiles("test") @Import(AuthTestSupport.Config.class)
 class EmailAuthenticationTest {
  @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired JdbcTemplate db;@Autowired AuthCredentialRepository credentials;@Autowired AuthSecrets secrets;@Autowired StaffRepository staff;@Autowired WebApplicationContext context;
@@ -37,6 +37,12 @@ class EmailAuthenticationTest {
  private String start()throws Exception{return body(postJson("/api/auth/login",Map.of("email",email,"password",password)).andExpect(status().isOk())).get("challengeId").asText();}
  private ResultActions verify(String challenge,String code,boolean remember)throws Exception{return postJson("/api/auth/verify",Map.of("challengeId",challenge,"code",code,"rememberDevice",remember));}
  private Cookie session()throws Exception {String challenge=start();return verify(challenge,AuthTestSupport.codes.get(email),false).andExpect(status().isOk()).andReturn().getResponse().getCookie("CLINICA_SESSION");}
+ @Test void localhostCannotAuthenticateWithoutSessionEvenWithOldShortcutFlag()throws Exception{
+  for(String path:List.of("/api/auth/me","/api/owner/staff","/api/staff/me/bookings")){
+   mvc.perform(get(path).with(request->{request.setRemoteAddr("127.0.0.1");request.setServerName("localhost");return request;}).header("Origin","http://localhost:5173"))
+    .andExpect(status().isUnauthorized());
+  }
+ }
  @Test void passwordAloneNeverAuthenticatesAndCookiesAreProtected()throws Exception{
   String challenge=start();assertFalse(credentials.findAll().stream().anyMatch(c->c.kind.equals("SESSION")));
   mvc.perform(get("/api/staff/me")).andExpect(status().isUnauthorized());mvc.perform(get("/api/staff/me").header("Authorization","Bearer "+challenge)).andExpect(status().isUnauthorized());

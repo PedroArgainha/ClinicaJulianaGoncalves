@@ -30,15 +30,20 @@ export function MobileNav() {
         <div className="fixed inset-x-0 top-20 z-50 h-[calc(100vh-5rem)] overflow-y-auto border-t border-border bg-background px-8 py-8 sm:top-24 sm:h-[calc(100vh-6rem)]">
           <nav className="flex flex-col gap-6" aria-label="Principal">
             <div className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => setServicesOpen((v) => !v)}
-                aria-expanded={servicesOpen}
-                className="flex w-full items-center justify-between text-left text-base font-light tracking-wider"
-              >
-                SERVIÇOS
-                {servicesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-              </button>
+              <div className="flex items-center justify-between">
+                <Link to="/servicos" onClick={() => setOpen(false)} className={itemClass}>
+                  SERVIÇOS
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setServicesOpen((v) => !v)}
+                  aria-label={servicesOpen ? 'Recolher categorias de serviços' : 'Expandir categorias de serviços'}
+                  aria-expanded={servicesOpen}
+                  className="p-2"
+                >
+                  {servicesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+              </div>
               {servicesOpen && (
                 <div className="ml-1 flex flex-col gap-3 border-l border-gold pl-4">
                   {treatmentAreas.map((area) => (
@@ -57,9 +62,9 @@ export function MobileNav() {
             <Link to="/reservar" className={itemClass}>
               MARCAÇÃO
             </Link>
-            <Link to={session ? '/painel' : '/entrada'} className="mt-4 border-t border-border pt-6 text-sm text-muted-foreground underline underline-offset-4">
-              {session ? 'O meu painel' : 'Entrada das colaboradoras'}
-            </Link>
+            {session && <Link to="/painel" className="mt-4 border-t border-border pt-6 text-sm text-muted-foreground underline underline-offset-4">
+              Painel administrativo
+            </Link>}
           </nav>
         </div>
       )}

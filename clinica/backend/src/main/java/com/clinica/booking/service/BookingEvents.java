@@ -8,13 +8,13 @@ public final class BookingEvents {
     private BookingEvents() {}
 
     public record Info(
-            String customerName,
             String customerEmail,
             String customerPhone,
-            String treatmentName,
             Instant startsAt) {}
 
     public record Confirmed(Long bookingId, Info info) {}
+
+    public record Changed(Info info) {}
 
     public record Cancelled(Info info) {}
 }

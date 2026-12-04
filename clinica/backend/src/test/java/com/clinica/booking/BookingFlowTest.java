@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.clinica.booking.service.BookingEvents;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.DayOfWeek;
@@ -18,16 +20,20 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 
 @org.springframework.context.annotation.Import(AuthTestSupport.Config.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@RecordApplicationEvents
 class BookingFlowTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired ApplicationEvents events;
 
     private JsonNode body(org.springframework.test.web.servlet.ResultActions r) throws Exception {
         return json.readTree(r.andReturn().getResponse().getContentAsString());
@@ -101,8 +107,22 @@ class BookingFlowTest {
         assertEquals(inesBookings, ownerBookings);
         assertEquals("Prefiro uma sessão tranquila.",java.util.stream.StreamSupport.stream(ownerBookings.spliterator(),false).filter(b->b.get("id").asLong()==createdId).findFirst().orElseThrow().get("notes").asText());
         long bookingId = createdId;
-        mvc.perform(post("/api/staff/me/bookings/%d/cancel".formatted(bookingId)).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",dona)))
-                .andExpect(status().isOk());
+        var ownerCookie = new jakarta.servlet.http.Cookie("CLINICA_SESSION", dona);
+        var edit = ((com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(req))
+                .put("customerEmail", "ana.novo@exemplo.pt");
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(put("/api/staff/me/bookings/{id}", bookingId).cookie(ownerCookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(edit.toString()))
+                    .andExpect(status().isNoContent());
+        }
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post("/api/staff/me/bookings/{id}/cancel", bookingId).cookie(ownerCookie))
+                    .andExpect(status().isOk());
+        }
+        assertEquals(1, events.stream(BookingEvents.Confirmed.class).count());
+        assertEquals(1, events.stream(BookingEvents.Changed.class).count());
+        assertEquals("ana.novo@exemplo.pt", events.stream(BookingEvents.Changed.class).findFirst().orElseThrow().info().customerEmail());
+        assertEquals(1, events.stream(BookingEvents.Cancelled.class).count());
         JsonNode freed = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString())));
         assertEquals(slots.size(), freed.size());
     }

@@ -14,10 +14,16 @@ public record AppProperties(
         @DefaultValue("false") boolean seedDemo,
         @DefaultValue("") String ownerEmail,
         @DefaultValue("") String ownerPassword,
+        @DefaultValue("Administração") String ownerName,
         @DefaultValue("2") int minNoticeHours,
-        @DefaultValue("30") int slotStepMinutes) {
+        @DefaultValue("30") int slotStepMinutes,
+        @DefaultValue("") String notificationEmail) {
 
     public ZoneId zone() {
         return ZoneId.of(timezone);
+    }
+
+    @Override public String toString() {
+        return "AppProperties[redacted]";
     }
 }

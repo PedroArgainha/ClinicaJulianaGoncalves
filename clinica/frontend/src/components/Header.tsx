@@ -31,21 +31,21 @@ export function Header() {
       <div className="flex items-center gap-2 justify-self-end">
         <div className="hidden lg:block"><HeaderSearch /></div>
         <Link
-          to={session ? '/painel' : '/reservar'}
+          to="/reservar"
           className="inline-flex h-11 w-11 items-center justify-center text-gold-deep transition-colors hover:text-[#795A37] lg:hidden"
-          aria-label={session ? 'O meu painel' : 'Efetue a sua marcação'}
-          title={session ? 'O meu painel' : 'Efetue a sua marcação'}
+          aria-label="Efetue a sua marcação"
+          title="Efetue a sua marcação"
         >
-          {session ? <User size={23} strokeWidth={1.5}/> : <CalendarDays size={23} strokeWidth={1.5}/>}
+          <CalendarDays size={23} strokeWidth={1.5}/>
         </Link>
-        <Link
-          to={session ? '/painel' : '/entrada'}
+        {session && <Link
+          to="/painel"
           className="hidden p-2 transition-colors hover:text-gold-deep lg:inline-flex"
-          aria-label={session ? 'O meu painel' : 'Entrada das colaboradoras'}
-          title={session ? 'O meu painel' : 'Entrada das colaboradoras'}
+          aria-label="Painel administrativo"
+          title="Painel administrativo"
         >
           <User size={20} strokeWidth={1.4} />
-        </Link>
+        </Link>}
         <Button asChild size="sm" className="hidden h-10 bg-[#93714B] px-5 text-[14px] font-semibold tracking-[0.05em] text-white hover:bg-[#795A37] hover:text-white lg:inline-flex">
           <Link to="/reservar">AGENDAR AGORA</Link>
         </Button>
