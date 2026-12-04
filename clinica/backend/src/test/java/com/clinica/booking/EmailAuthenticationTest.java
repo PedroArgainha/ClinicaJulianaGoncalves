@@ -7,7 +7,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import com.clinica.booking.repo.*;
 import com.clinica.booking.security.*;
 import com.clinica.booking.service.SecurityMailService;
-import com.fasterxml.jackson.databind.*;
+import tools.jackson.databind.*;
 import jakarta.servlet.http.Cookie;
 import java.time.*;
 import java.util.*;
@@ -15,7 +15,7 @@ import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;

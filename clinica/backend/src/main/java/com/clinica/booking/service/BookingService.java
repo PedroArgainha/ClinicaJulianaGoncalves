@@ -60,17 +60,17 @@ public class BookingService {
     public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone,
             boolean reminderRequested, Long campaignOfferId, Integer expectedPriceCents, String notes) {
         if(notes!=null && notes.length()>2000)throw new ApiException(HttpStatus.BAD_REQUEST,"As notas podem ter até 2000 caracteres.");
+        String email = customerEmail == null ? "" : customerEmail.trim();
+        String phone = customerPhone == null ? "" : customerPhone.trim();
+        if(email.isBlank() && phone.isBlank())throw new ApiException(HttpStatus.BAD_REQUEST,"Indique email ou telemóvel.");
+        validatePhone(phone);
+
         // Ler habilitações e estado das contas apenas depois de obter o lock comum.
         staff.lockAllForBooking();
         Treatment treatment = treatments
                 .findWithStaffById(treatmentId)
                 .filter(t -> t.isOnlineBookable())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
-
-        String email = customerEmail == null ? "" : customerEmail.trim();
-        String phone = customerPhone == null ? "" : customerPhone.trim();
-        if(email.isBlank() && phone.isBlank())throw new ApiException(HttpStatus.BAD_REQUEST,"Indique email ou telemóvel.");
-        if(!phone.isBlank() && !phone.matches("[+0-9 ()-]{7,40}"))throw new ApiException(HttpStatus.BAD_REQUEST,"Número de telefone inválido.");
 
         LocalDate date = startsAt.atZone(props.zone()).toLocalDate();
         var quote=pricing.quote(treatment,campaignOfferId,date);
@@ -116,9 +116,7 @@ public class BookingService {
         if (!email.isBlank() && (email.length() > 200 || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email inválido.");
         }
-        if (!phone.isBlank() && !phone.matches("[+0-9 ()-]{7,40}")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Número de telefone inválido.");
-        }
+        validatePhone(phone);
         // O mesmo lock utilizado pela criação de reservas impede edições concorrentes.
         staff.lockAllForBooking();
         Booking booking = bookings.findWithRefsById(bookingId)
@@ -177,6 +175,19 @@ public class BookingService {
         }
         booking.setStatus(BookingStatus.CANCELLED);
         events.publishEvent(new BookingEvents.Cancelled(info(booking)));
+    }
+
+    private static void validatePhone(String phone) {
+        if (phone.isBlank()) return;
+
+        String compact = phone.replaceAll("[ ()-]", "");
+        if (compact.startsWith("00")) compact = "+" + compact.substring(2);
+        boolean validNumber = compact.startsWith("+")
+                ? compact.matches("\\+[1-9][0-9]{5,14}")
+                : compact.matches("[0-9]{7,15}");
+        if (phone.length() > 40 || !phone.matches("\\+?[0-9 ()-]+") || !validNumber) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Número de telefone inválido.");
+        }
     }
 
     private static BookingEvents.Info info(Booking b) {

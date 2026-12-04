@@ -9,14 +9,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.clinica.booking.service.BookingEvents;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -62,11 +63,18 @@ class BookingFlowTest {
 
         String req = "{\"treatmentId\":%d,\"startsAt\":\"%s\",\"customerName\":\"Ana Silva\",\"customerEmail\":\"ana@exemplo.pt\"}"
                 .formatted(id, startsAt);
-        req=((com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(req)).put("notes","Prefiro uma sessão tranquila.").toString();
+        var reservation = ((ObjectNode) json.readTree(req))
+                .put("notes", "Prefiro uma sessão tranquila.")
+                .put("customerPhone", "++-----");
+        mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(reservation.toString()))
+                .andExpect(status().isBadRequest());
+        String phone = "+351 912 345 678";
+        req = reservation.put("customerPhone", phone).toString();
         JsonNode confirmation=body(mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated()));
         long createdId=confirmation.get("id").asLong();
         assertEquals("Prefiro uma sessão tranquila.",confirmation.get("notes").asText());
-        String tooLong=((com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(req)).put("notes","x".repeat(2001)).toString();
+        assertEquals(phone, confirmation.get("customerPhone").asText());
+        String tooLong=((ObjectNode)json.readTree(req)).put("notes","x".repeat(2001)).toString();
         mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(tooLong)).andExpect(status().isBadRequest());
         JsonNode availability=body(mvc.perform(get("/api/services/%d/availability".formatted(id)).param("date",monday.toString())).andExpect(status().isOk()));
         JsonNode occupied=java.util.stream.StreamSupport.stream(availability.spliterator(),false).filter(slot->slot.get("startsAt").asText().equals(startsAt)).findFirst().orElseThrow();
@@ -76,7 +84,8 @@ class BookingFlowTest {
         assertFalse(availability.toString().contains("Ana Silva"));
 
         // o mesmo horário já não está disponível
-        mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(req))
+        String conflicting = ((ObjectNode) json.readTree(req)).put("customerPhone", "07123 456789").toString();
+        mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(conflicting))
                 .andExpect(status().isConflict());
         JsonNode after = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString())));
         // A duração pode bloquear várias horas de início (a grelha tem passos de 15 min).
@@ -108,7 +117,7 @@ class BookingFlowTest {
         assertEquals("Prefiro uma sessão tranquila.",java.util.stream.StreamSupport.stream(ownerBookings.spliterator(),false).filter(b->b.get("id").asLong()==createdId).findFirst().orElseThrow().get("notes").asText());
         long bookingId = createdId;
         var ownerCookie = new jakarta.servlet.http.Cookie("CLINICA_SESSION", dona);
-        var edit = ((com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(req))
+        var edit = ((ObjectNode) json.readTree(req))
                 .put("customerEmail", "ana.novo@exemplo.pt");
         for (int attempt = 0; attempt < 2; attempt++) {
             mvc.perform(put("/api/staff/me/bookings/{id}", bookingId).cookie(ownerCookie)

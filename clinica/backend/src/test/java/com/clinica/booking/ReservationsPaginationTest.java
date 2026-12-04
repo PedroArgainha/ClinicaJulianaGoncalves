@@ -6,13 +6,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.clinica.booking.domain.*;
 import com.clinica.booking.repo.*;
 import com.clinica.booking.config.AppProperties;
-import com.fasterxml.jackson.databind.*;
+import tools.jackson.databind.*;
 import jakarta.persistence.EntityManager;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;

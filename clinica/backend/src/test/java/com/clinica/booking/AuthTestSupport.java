@@ -1,12 +1,12 @@
 package com.clinica.booking;
 import com.clinica.booking.service.SecurityMailService;
 import com.clinica.booking.config.AppProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.*;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcBuilderCustomizer;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.test.web.servlet.MockMvc;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
