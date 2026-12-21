@@ -27,6 +27,7 @@ export default function BackofficeSidebar() {
   const { unread } = useBookingUpdates();
   const [open,setOpen]=useState(false);
   const [logoutOpen,setLogoutOpen]=useState(false);
+  const [keepTrustedDevice,setKeepTrustedDevice]=useState(false);
   const headerRef=useRef<HTMLDivElement>(null);
   const {setTarget}=useBackofficeHeader();
   useEffect(()=>{
@@ -85,7 +86,7 @@ export default function BackofficeSidebar() {
           <House size={18} strokeWidth={1.5} />
           Voltar ao site
         </Link>
-        <button type="button" className="backoffice-sidebar-link backoffice-sign-out" onClick={()=>{setOpen(false);setLogoutOpen(true);}}><Power size={18} strokeWidth={1.8}/>Terminar sessão</button>
+        <button type="button" className="backoffice-sidebar-link backoffice-sign-out" onClick={()=>{setOpen(false);setKeepTrustedDevice(false);setLogoutOpen(true);}}><Power size={18} strokeWidth={1.8}/>Terminar sessão</button>
       </div>
   </>;
   return <>
@@ -103,9 +104,13 @@ export default function BackofficeSidebar() {
     <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
       <DialogContent className="bg-white border-[#E6D9CA] font-sans">
         <DialogHeader><DialogTitle>Terminar sessão?</DialogTitle><DialogDescription>Pretende terminar a sessão neste dispositivo?</DialogDescription></DialogHeader>
+        <label className="flex items-start gap-2 text-sm text-neutral-600">
+          <input type="checkbox" className="mt-1" checked={keepTrustedDevice} onChange={event=>setKeepTrustedDevice(event.target.checked)}/>
+          Manter a confiança já concedida a este dispositivo
+        </label>
         <DialogFooter>
           <button type="button" className="clinic-btn" onClick={()=>setLogoutOpen(false)}>Cancelar</button>
-          <button type="button" className="clinic-btn clinic-btn-primary" onClick={()=>{setLogoutOpen(false);signOut();}}><Power size={16}/>Terminar sessão</button>
+          <button type="button" className="clinic-btn clinic-btn-primary" onClick={()=>{setLogoutOpen(false);signOut(keepTrustedDevice);}}><Power size={16}/>Terminar sessão</button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

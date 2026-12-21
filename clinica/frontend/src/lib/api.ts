@@ -89,7 +89,7 @@ export type BookingStats = {
 };
 
 export type Window = { dayOfWeek: number; start: string; end: string };
-export type StaffMember = { id: number; name: string; email: string; role: Role; active: boolean; invitationPending:boolean };
+export type StaffMember = { id: number; name: string; email: string; role: Role; active: boolean; invitationPending:boolean; canProvideServices?: boolean };
 
 export type ClinicTimeWindow = { start: string; end: string };
 export type ClinicDayOverride = { date: string; windows: ClinicTimeWindow[] };
@@ -168,7 +168,8 @@ export const createBooking = (payload: BookingRequest) =>
 export const login = (email: string, password: string) =>
   request<LoginAttempt>('/auth/login', { method: 'POST', body: { email, password } });
 export const currentAccount=()=>request<Account>('/auth/me');
-export const logout=()=>request<void>('/auth/logout',{method:'POST'});
+export const logout=(keepTrustedDevice:boolean)=>request<void>(
+  keepTrustedDevice?'/auth/logout?keepTrustedDevice=true':'/auth/logout',{method:'POST'});
 export const verifyLogin=(challengeId:string,code:string,rememberDevice:boolean)=>request<{account:Account}>('/auth/verify',{method:'POST',body:{challengeId,code,rememberDevice}});
 export const resendCode=(challengeId:string)=>request<void>('/auth/resend',{method:'POST',body:{challengeId}});
 export const recoverAccess=(email:string)=>request<{message:string}>('/auth/recover',{method:'POST',body:{email}});

@@ -29,6 +29,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (mín. 32 caracteres)}
       OWNER_EMAIL: ${OWNER_EMAIL:?defina OWNER_EMAIL no .env}
+      OWNER_ADMINISTRATIVE_ONLY: "true"
       OWNER_NAME: ${OWNER_NAME:-Administração}
       OWNER_PASSWORD: ${OWNER_PASSWORD:?defina OWNER_PASSWORD no .env}
       AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:?defina AUTH_PUBLIC_URL com o endereço HTTPS do site}

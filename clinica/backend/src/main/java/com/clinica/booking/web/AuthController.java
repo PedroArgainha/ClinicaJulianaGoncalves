@@ -28,7 +28,15 @@ public class AuthController {
  @PostMapping("/verify") public Object verify(@Valid @RequestBody VerifyRequest body,HttpServletRequest req,HttpServletResponse res){var login=auth.verify(body.challengeId(),body.code(),body.rememberDevice(),ip(req));if(!body.rememberDevice())cookie(res,"CLINICA_TRUST","",Duration.ZERO);return result(login,res);}
  @PostMapping("/resend") public void resend(@Valid @RequestBody ChallengeRequest body,HttpServletRequest req){auth.resend(body.challengeId(),ip(req));}
  @GetMapping("/me") public EmailAuthService.Account me(Authentication a,HttpServletResponse res){res.setHeader("Cache-Control","no-store");return auth.me(identity(a));}
- @PostMapping("/logout") public void logout(HttpServletRequest req,HttpServletResponse res){push.logoutDevice(SessionAuthenticationFilter.cookie(req,com.clinica.booking.push.PushSubscriptions.COOKIE));cookie(res,com.clinica.booking.push.PushSubscriptions.COOKIE,"",Duration.ZERO);auth.logout(SessionAuthenticationFilter.cookie(req,"CLINICA_SESSION"),SessionAuthenticationFilter.cookie(req,"CLINICA_TRUST"));cookie(res,"CLINICA_SESSION","",Duration.ZERO);cookie(res,"CLINICA_TRUST","",Duration.ZERO);}
+ @PostMapping("/logout")
+ public void logout(@RequestParam(defaultValue="false") boolean keepTrustedDevice,HttpServletRequest req,HttpServletResponse res){
+  push.logoutDevice(SessionAuthenticationFilter.cookie(req,com.clinica.booking.push.PushSubscriptions.COOKIE));
+  cookie(res,com.clinica.booking.push.PushSubscriptions.COOKIE,"",Duration.ZERO);
+  String trusted=keepTrustedDevice?null:SessionAuthenticationFilter.cookie(req,"CLINICA_TRUST");
+  auth.logout(SessionAuthenticationFilter.cookie(req,"CLINICA_SESSION"),trusted);
+  cookie(res,"CLINICA_SESSION","",Duration.ZERO);
+  if(!keepTrustedDevice)cookie(res,"CLINICA_TRUST","",Duration.ZERO);
+ }
  @PostMapping("/step-up") public Map<String,String> stepUp(Authentication a,HttpServletRequest req){return Map.of("challengeId",auth.stepUp(identity(a),ip(req)));}
  @PostMapping("/step-up/verify") public void verifyStep(Authentication a,@Valid @RequestBody VerifyRequest body){auth.verifyStepUp(identity(a),body.challengeId(),body.code());}
  @PostMapping("/recover") public Map<String,String> recover(@Valid @RequestBody RecoveryRequest body,HttpServletRequest req){auth.requestRecovery(body.email(),ip(req));return Map.of("message","Se existir uma conta ativa com esse email, receberá instruções para recuperar o acesso.");}

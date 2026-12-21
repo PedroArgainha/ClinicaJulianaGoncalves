@@ -18,7 +18,7 @@ const primary='bg-[#93714B] text-white hover:bg-[#795A37]';
 const dateLabel=(value:string|null)=>value?new Date(`${value}T12:00:00`).toLocaleDateString('pt-PT'):'—';
 
 export default function CampaignsAdmin() {
-  const {session,signOut}=useAuth();
+  const {session,endExpiredSession}=useAuth();
   const token=session?.token??'';
   const [items,setItems]=useState<Campaign[]>([]);
   const [services,setServices]=useState<Service[]>([]);
@@ -54,7 +54,7 @@ export default function CampaignsAdmin() {
     afterCollapse(()=>{setDraft(null);setPreview(false);opener.current?.focus({preventScroll:true});});
   }
   const [formError,setFormError]=useState('');
-  const report=useCallback((cause:unknown)=>{if((cause as {status?:number}).status===401)signOut();return (cause as Error).message;},[signOut]);
+  const report=useCallback((cause:unknown)=>{if((cause as {status?:number}).status===401)endExpiredSession();return (cause as Error).message;},[endExpiredSession]);
   const load=useCallback(async()=>{
     setLoading(true);
     try {const [campaigns,catalog]=await Promise.all([getOwnerCampaigns(token),getServices()]);setItems(campaigns);setServices(catalog.filter(s=>s.priceCents>0));setError('');}

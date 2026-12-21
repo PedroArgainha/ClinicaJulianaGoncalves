@@ -20,7 +20,7 @@ const UpdatesContext = createContext<Updates | null>(null);
 
 /** A referência é por conta/navegador; só avança depois de uma consulta bem-sucedida. */
 function AccountBookingUpdates({ storageKey, children }: { storageKey: string; children: ReactNode }) {
-  const { session, signOut } = useAuth();
+  const { session, endExpiredSession } = useAuth();
   const seen = useRef(readSeen(storageKey));
   const [unread, setUnread] = useState<number | null>(null);
   const capture = useCallback(() => getNewBookingCount(session!.token, seen.current), [session]);
@@ -45,7 +45,7 @@ function AccountBookingUpdates({ storageKey, children }: { storageKey: string; c
       } catch (e) {
         if (active) {
           setUnread(null);
-          if ((e as { status?: number }).status === 401) signOut();
+          if ((e as { status?: number }).status === 401) endExpiredSession();
         }
       } finally { inFlight = false; }
     };
@@ -71,7 +71,7 @@ function AccountBookingUpdates({ storageKey, children }: { storageKey: string; c
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('storage', sync);
     };
-  }, [capture, signOut, storageKey]);
+  }, [capture, endExpiredSession, storageKey]);
 
   return <UpdatesContext.Provider value={{ unread, capture, markViewed, lastViewed }}>{children}</UpdatesContext.Provider>;
 }

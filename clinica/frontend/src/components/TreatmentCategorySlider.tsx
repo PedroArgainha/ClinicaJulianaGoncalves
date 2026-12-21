@@ -30,7 +30,7 @@ export function TreatmentCategorySlider({items,activeKey,label='Categorias de tr
   {!compact&&<div className="treatment-category-picker">
    <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><button type="button" className="treatment-category-picker-button" aria-label={active?`Escolher categoria. Atual: ${active.label}`:'Escolher categoria'}><span>{active?.label??'Escolher categoria'}</span><ChevronDown size={18} aria-hidden="true"/></button></DialogTrigger>
-    <DialogContent ref={sheet} className="treatment-category-sheet" onOpenAutoFocus={event=>{event.preventDefault();(sheet.current?.querySelector<HTMLAnchorElement>('[aria-current="page"]')??sheet.current?.querySelector<HTMLAnchorElement>('a'))?.focus({preventScroll:true});}}>
+    <DialogContent ref={sheet} placement="bottom" className="treatment-category-sheet" onOpenAutoFocus={event=>{event.preventDefault();(sheet.current?.querySelector<HTMLAnchorElement>('[aria-current="page"]')??sheet.current?.querySelector<HTMLAnchorElement>('a'))?.focus({preventScroll:true});}}>
      <DialogHeader><DialogTitle className="font-sans text-lg font-semibold not-italic text-[#65594E]">Escolher categoria</DialogTitle><DialogDescription className="sr-only">Escolha uma das categorias para consultar os seus tratamentos.</DialogDescription></DialogHeader>
      <div className="treatment-category-sheet-options" onKeyDown={navigateKeys}>
       {items.map(item=><Link key={item.key} className="treatment-category-sheet-link" to={item.href} aria-current={activeKey===item.key?'page':undefined} onClick={()=>setOpen(false)}><span>{item.label}</span>{activeKey===item.key&&<Check size={18} aria-hidden="true"/>}</Link>)}

@@ -11,7 +11,7 @@ export default function ImageUpload({ value, onChange, disabled = false, onBusyC
   onBusyChange?: (busy: boolean) => void;
   label?: string;
 }) {
-  const {session,signOut}=useAuth();
+  const {session,endExpiredSession}=useAuth();
   const input=useRef<HTMLInputElement>(null);
   const [busy,setBusy]=useState(false);
   const [drag,setDrag]=useState(false);
@@ -21,7 +21,7 @@ export default function ImageUpload({ value, onChange, disabled = false, onBusyC
     if(!['image/png','image/jpeg','image/gif'].includes(file.type) || file.size>8*1024*1024) {setError('Escolha uma imagem PNG, JPG ou GIF até 8 MB.');return;}
     setBusy(true);onBusyChange?.(true);setError('');
     try {onChange(await uploadImage(session.token,file));}
-    catch(cause) {setError((cause as Error).message);if((cause as {status?:number}).status===401)signOut();}
+    catch(cause) {setError((cause as Error).message);if((cause as {status?:number}).status===401)endExpiredSession();}
     finally {setBusy(false);onBusyChange?.(false);}
   }
   return <div className="space-y-2">

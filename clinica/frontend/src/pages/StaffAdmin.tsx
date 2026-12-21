@@ -13,7 +13,7 @@ const input = 'w-full border border-neutral-200 bg-white py-2.5 pl-10 pr-3 text-
 const primary = 'bg-[#93714B] text-white hover:bg-[#795A37]';
 
 export default function StaffAdmin() {
-  const {session, signOut} = useAuth();
+  const {session, signOut, endExpiredSession} = useAuth();
   const {reload: reloadCatalog} = useCatalog();
   const token = session?.token ?? '';
   const [members, setMembers] = useState<StaffMember[]>([]);
@@ -27,9 +27,9 @@ export default function StaffAdmin() {
   const [formError, setFormError] = useState('');
 
   const report = useCallback((cause: unknown) => {
-    if ((cause as {status?:number}).status === 401) signOut();
+    if ((cause as {status?:number}).status === 401) endExpiredSession();
     return (cause as Error).message;
-  }, [signOut]);
+  }, [endExpiredSession]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -59,7 +59,7 @@ export default function StaffAdmin() {
   }
   async function endAllSessions(){
     setBusy(true);
-    try{await revokeAllSessions();signOut();}
+    try{await revokeAllSessions();signOut(false);}
     catch(cause){toast.error(report(cause));}
     finally{setBusy(false);}
   }

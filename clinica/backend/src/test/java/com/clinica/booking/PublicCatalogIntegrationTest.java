@@ -18,9 +18,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test") @Import(AuthTestSupport.Config.class) @Transactional
+@SpringBootTest(properties = "app.owner-administrative-only=true")
+@AutoConfigureMockMvc @ActiveProfiles("test") @Import(AuthTestSupport.Config.class) @Transactional
 class PublicCatalogIntegrationTest {
  @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired TreatmentRepository treatments;@Autowired EntityManager em;@Autowired SlotService slots;
+ @Autowired StaffRepository staff;
  private JsonNode body(org.springframework.test.web.servlet.ResultActions action)throws Exception{return json.readTree(action.andReturn().getResponse().getContentAsString());}
  @Test void contactOnlyServiceIsVisibleButCannotBypassOnlineBooking()throws Exception{
   var treatment=treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().get(0);
@@ -40,5 +42,51 @@ class PublicCatalogIntegrationTest {
   payload.remove("categoryId");payload.put("requiresContact",false);
   mvc.perform(put("/api/owner/treatments/{id}",id).cookie(new Cookie("CLINICA_SESSION",owner)).contentType("application/json").content(json.writeValueAsString(payload))).andExpect(status().isOk());em.flush();em.clear();assertNull(treatments.findWithStaffById(id).orElseThrow().getCategory());assertEquals("estetica-avancada",treatments.findWithStaffById(id).orElseThrow().getNavigationCategory());
   payload.put("navigationCategory","inexistent-area");mvc.perform(put("/api/owner/treatments/{id}",id).cookie(new Cookie("CLINICA_SESSION",owner)).contentType("application/json").content(json.writeValueAsString(payload))).andExpect(status().isBadRequest());
+ }
+ @Test void administrativeOwnerIsNotSelectableAndCanBeRemovedFromLegacyService() throws Exception {
+  var owner = staff.findByEmailIgnoreCase("dona@teste.local").orElseThrow();
+  var provider = staff.findByEmailIgnoreCase("ines@clinica.local").orElseThrow();
+  var session = new Cookie("CLINICA_SESSION", AuthTestSupport.login(mvc, json, owner.getEmail(), "palavra-passe-teste"));
+  var team = body(mvc.perform(get("/api/owner/staff").cookie(session)).andExpect(status().isOk()));
+  var view = java.util.stream.StreamSupport.stream(team.spliterator(), false)
+          .filter(member -> member.get("id").asLong() == owner.getId()).findFirst().orElseThrow();
+  assertEquals("OWNER", view.get("role").asText());
+  assertTrue(view.get("active").asBoolean());
+  assertFalse(view.get("canProvideServices").asBoolean());
+
+  var service = treatments.findAllByOrderByIdAsc().getFirst();
+  service.getQualifiedStaff().clear();
+  service.getQualifiedStaff().addAll(List.of(owner, provider));
+  provider.setActive(false);
+  provider.setInvitationPending(true);
+  em.flush();
+
+  var payload = json.createObjectNode().put("name", service.getName()).put("durationMinutes", 60)
+          .put("priceCents", 4000).put("navigationCategory", "spa");
+  payload.putArray("staffIds").add(owner.getId());
+  mvc.perform(post("/api/owner/treatments").cookie(session).contentType("application/json").content(payload.toString()))
+          .andExpect(status().isBadRequest());
+
+  payload.putArray("staffIds").add(owner.getId()).add(provider.getId());
+  mvc.perform(put("/api/owner/treatments/{id}", service.getId()).cookie(session).contentType("application/json").content(payload.toString()))
+          .andExpect(status().isOk());
+
+  payload.putArray("staffIds").add(provider.getId());
+  mvc.perform(put("/api/owner/treatments/{id}", service.getId()).cookie(session).contentType("application/json").content(payload.toString()))
+          .andExpect(status().isBadRequest());
+  assertTrue(service.getQualifiedStaff().contains(owner));
+
+  provider.setActive(true);
+  provider.setInvitationPending(false);
+  em.flush();
+  var saved = body(mvc.perform(put("/api/owner/treatments/{id}", service.getId()).cookie(session)
+          .contentType("application/json").content(payload.toString())).andExpect(status().isOk()));
+  assertEquals(1, saved.get("staffIds").size());
+  assertEquals(provider.getId().longValue(), saved.get("staffIds").get(0).asLong());
+  assertEquals(Set.of(provider), service.getQualifiedStaff());
+
+  payload.putArray("staffIds").add(provider.getId()).add(owner.getId());
+  mvc.perform(put("/api/owner/treatments/{id}", service.getId()).cookie(session).contentType("application/json").content(payload.toString()))
+          .andExpect(status().isBadRequest());
  }
 }

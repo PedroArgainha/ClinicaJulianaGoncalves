@@ -50,7 +50,7 @@ function TimeWindows({ windows, onChange }: { windows: ClinicTimeWindow[]; onCha
 
 export default function ClinicHours() {
   const [notificationsOpen,setNotificationsOpen]=useState(false);
-  const { session, signOut } = useAuth();
+  const { session, endExpiredSession } = useAuth();
   const token = session?.token ?? '';
   const authenticated = !!session;
   const requestId = useRef(0);
@@ -91,12 +91,12 @@ export default function ClinicHours() {
       setError('');
     } catch (cause) {
       if(current !== requestId.current)return;
-      if ((cause as { status?: number }).status === 401) signOut();
+      if ((cause as { status?: number }).status === 401) endExpiredSession();
       setError((cause as Error).message);
     } finally {
       if(current === requestId.current)setLoading(false);
     }
-  }, [month, signOut, token, authenticated]);
+  }, [month, endExpiredSession, token, authenticated]);
 
   useEffect(() => { void load(); }, [load]);
 

@@ -39,6 +39,10 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
   const [categoryId, setCategory] = useState(String(initialData?.categoryId ?? categories[0]?.id ?? ''));
   const [staffIds, setStaffIds] = useState<number[]>(initialData?.staffIds ?? []);
   const initiallyAssigned = initialData?.staffIds ?? [];
+  const providers = staff.filter(member => member.canProvideServices !== false);
+  const activeProviders = providers.filter(member => member.active && !member.invitationPending);
+  const administrativeAssociation = staff.find(member => member.canProvideServices === false && staffIds.includes(member.id));
+  const hasActiveProvider = activeProviders.some(member => staffIds.includes(member.id));
   const [imageUrl, setImageUrl] = useState(initialData?.imageUrl ?? '');
   const [navigationCategory,setNavigationCategory]=useState(initialData?.navigationCategory??'');
   const [subcategory,setSubcategory]=useState(initialData?.subcategory??'');
@@ -134,14 +138,20 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
 
       <fieldset className="space-y-3 border border-neutral-200 p-3">
         <legend className={`${labelClass} px-1`}>Colaboradoras habilitadas</legend>
-        {staff.filter(member => member.active || initiallyAssigned.includes(member.id)).map(member => <label key={member.id} className="flex items-center gap-3 text-sm text-[#302820]">
+        {providers.filter(member => activeProviders.includes(member) || initiallyAssigned.includes(member.id)).map(member => <label key={member.id} className="flex items-center gap-3 text-sm text-[#302820]">
           <input type="checkbox" className="h-4 w-4 accent-[#93714B]" checked={staffIds.includes(member.id)} disabled={isReadOnly}
             onChange={event => setStaffIds(current => event.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))}/>
-          <span>{member.name}{member.role === 'OWNER' ? ' (proprietária)' : ''}{!member.active ? ' — acesso removido' : ''}</span>
+          <span>{member.name}{member.role === 'OWNER' ? ' (proprietária)' : ''}{member.invitationPending ? ' — convite pendente' : !member.active ? ' — acesso removido' : ''}</span>
         </label>)}
-        {!staff.some(member => member.active) && <p className="text-xs text-[#88776A]">Não existem colaboradoras com acesso ativo.</p>}
+        {!activeProviders.length && <p className="text-xs text-[#88776A]">Não existem prestadoras com acesso ativo.</p>}
+        {administrativeAssociation && <div className="space-y-2 border-t border-neutral-200 pt-3 text-sm text-neutral-600">
+          <p>Este serviço tem uma associação à conta de administração.</p>
+          {!isReadOnly && (hasActiveProvider
+            ? <button type="button" className="text-[#795A37] underline" onClick={() => setStaffIds(current => current.filter(id => id !== administrativeAssociation.id))}>Retirar associação administrativa</button>
+            : <p>Selecione uma prestadora ativa antes de retirar a associação.</p>)}
+        </div>}
         {!staffIds.length && !isReadOnly && <p className="text-xs text-[#795A37]">Selecione quem pode realizar este serviço.</p>}
-        {staffIds.some(id => staff.some(member => member.id === id && !member.active)) && <p className="text-xs text-[#88776A]">Contas com acesso removido não disponibilizam vagas.</p>}
+        {providers.some(member => staffIds.includes(member.id) && !activeProviders.includes(member)) && <p className="text-xs text-[#88776A]">Só prestadoras com acesso ativo disponibilizam vagas.</p>}
       </fieldset>
 
       <div className="space-y-3">

@@ -7,13 +7,18 @@ const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;
 
-function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+function DialogContent({
+  className, children, placement = 'center', ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { placement?: 'center' | 'bottom' }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/50" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed top-1/2 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 border border-border bg-white p-6 shadow-xl animate-fade-in',
+          'fixed z-[70] border border-border bg-white shadow-xl',
+          placement === 'bottom'
+            ? 'inset-x-0 bottom-0 w-full'
+            : 'top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 p-6 animate-fade-in',
           className,
         )}
         {...props}

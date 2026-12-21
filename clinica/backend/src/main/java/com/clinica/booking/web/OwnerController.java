@@ -1,5 +1,6 @@
 package com.clinica.booking.web;
 
+import com.clinica.booking.config.AppProperties;
 import com.clinica.booking.domain.Category;
 import com.clinica.booking.domain.Role;
 import com.clinica.booking.domain.Staff;
@@ -17,6 +18,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,11 +36,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/owner")
 public class OwnerController {
 
-    public record StaffView(Long id, String name, String email, String role, boolean active, boolean invitationPending) {
-        static StaffView of(Staff s) {
-            return new StaffView(s.getId(), s.getName(), s.getEmail(), s.getRole().name(), s.isActive(), s.isInvitationPending());
-        }
-    }
+    public record StaffView(Long id, String name, String email, String role, boolean active, boolean invitationPending,
+            boolean canProvideServices) {}
 
     public record NewStaff(
             @NotBlank(message = "Indique o nome.") @Size(max = 120) String name,
@@ -68,32 +67,36 @@ public class OwnerController {
     private final TreatmentRepository treatments;
     private final CategoryRepository categories;
     private final StaffService staffService;
+    private final String administrativeEmail;
 
     public OwnerController(
             StaffRepository staff,
             TreatmentRepository treatments,
             CategoryRepository categories,
-            StaffService staffService) {
+            StaffService staffService,
+            AppProperties properties,
+            @Value("${app.owner-administrative-only:false}") boolean ownerAdministrativeOnly) {
         this.staff = staff;
         this.treatments = treatments;
         this.categories = categories;
         this.staffService = staffService;
+        this.administrativeEmail = ownerAdministrativeOnly ? properties.ownerEmail().trim() : "";
     }
 
     @GetMapping("/staff")
     public List<StaffView> listStaff() {
-        return staff.findAllByOrderByNameAsc().stream().map(StaffView::of).toList();
+        return staff.findAllByOrderByNameAsc().stream().map(this::staffView).toList();
     }
 
     @PostMapping("/staff")
     @ResponseStatus(HttpStatus.CREATED)
     public StaffView createStaff(@Valid @RequestBody NewStaff req) {
-        return StaffView.of(staffService.invite(req.name(), req.email()));
+        return staffView(staffService.invite(req.name(), req.email()));
     }
 
     @PatchMapping("/staff/{id}")
     public StaffView updateStaff(@PathVariable Long id, @Valid @RequestBody StaffUpdate req) {
-        return StaffView.of(staffService.updateCollaborator(id, req.name(), req.email(), req.password(), req.active()));
+        return staffView(staffService.updateCollaborator(id, req.name(), req.email(), req.password(), req.active()));
     }
 
     @PostMapping("/staff/{id}/invitation")
@@ -118,7 +121,8 @@ public class OwnerController {
     public TreatmentView createTreatment(@Valid @RequestBody NewTreatment req) {
         staff.lockAllForBooking();
         List<Staff> therapists = staff.findAllById(req.staffIds());
-        if(therapists.size()!=new java.util.HashSet<>(req.staffIds()).size() || therapists.stream().anyMatch(x -> !x.isActive()))
+        if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size()
+                || therapists.stream().anyMatch(member -> !isSelectableProvider(member)))
             throw new ApiException(HttpStatus.BAD_REQUEST,"Colaboradoras inválidas.");
         Category category = categoryFor(req);
         Treatment t = new Treatment();
@@ -143,8 +147,15 @@ public class OwnerController {
         Treatment t = treatments.findWithStaffById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
         List<Staff> therapists = staff.findAllById(req.staffIds());
-        if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size() || therapists.stream().anyMatch(x -> !x.isActive() && !t.getQualifiedStaff().contains(x)))
+        if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size()
+                || therapists.stream().anyMatch(member -> !isSelectableProvider(member) && !t.getQualifiedStaff().contains(member))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Colaboradoras inválidas.");
+        }
+        boolean removingAdministrativeAccount = t.getQualifiedStaff().stream()
+                .anyMatch(member -> !canProvideServices(member) && !therapists.contains(member));
+        if (removingAdministrativeAccount && therapists.stream().noneMatch(this::isSelectableProvider)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Selecione uma prestadora ativa antes de retirar a associação administrativa.");
+        }
         Category category = categoryFor(req);
         t.setName(req.name().trim());
         t.setDescription(req.description() == null ? null : req.description().trim());
@@ -175,6 +186,20 @@ public class OwnerController {
         if(req.categoryId()!=null)return categories.findById(req.categoryId()).orElseThrow(()->new ApiException(HttpStatus.BAD_REQUEST,"Categoria não encontrada."));
         if(req.navigationCategory()==null)throw new ApiException(HttpStatus.BAD_REQUEST,"Escolha uma categoria ou uma área no site.");
         return null;
+    }
+
+    private StaffView staffView(Staff member) {
+        return new StaffView(member.getId(), member.getName(), member.getEmail(), member.getRole().name(),
+                member.isActive(), member.isInvitationPending(), canProvideServices(member));
+    }
+
+    private boolean canProvideServices(Staff member) {
+        return administrativeEmail.isEmpty() || member.getRole() != Role.OWNER
+                || !administrativeEmail.equalsIgnoreCase(member.getEmail());
+    }
+
+    private boolean isSelectableProvider(Staff member) {
+        return member.isActive() && !member.isInvitationPending() && canProvideServices(member);
     }
 
     private static String cleanImageUrl(String raw) {

@@ -13,7 +13,7 @@ const bookingDay=(value:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:zone}
 const duration=(booking:StaffBooking)=>minutes(Math.round((Date.parse(booking.endsAt)-Date.parse(booking.startsAt))/60000));
 
 export default function OverviewPanel(){
- const {session,signOut}=useAuth();
+ const {session,endExpiredSession}=useAuth();
  const [data,setData]=useState<BookingOverview|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
  const [form,setForm]=useState<{mode:'new'|'edit';booking?:StaffBooking}|null>(null);
  useEffect(()=>{
@@ -22,12 +22,12 @@ export default function OverviewPanel(){
   const load=async()=>{
    if(inFlight)return;inFlight=true;
    try{const result=await getBookingOverview(session.token);if(active){setData(result);setError('');}}
-   catch(cause){if(active){setError((cause as Error).message);if((cause as {status?:number}).status===401)signOut();}}
+   catch(cause){if(active){setError((cause as Error).message);if((cause as {status?:number}).status===401)endExpiredSession();}}
    finally{inFlight=false;}
   };
   void load();window.addEventListener('focus',load);window.addEventListener('clinica:bookings-changed',load);
   return()=>{active=false;window.removeEventListener('focus',load);window.removeEventListener('clinica:bookings-changed',load);};
- },[session,signOut,revision]);
+ },[session,endExpiredSession,revision]);
  const stats=data?.stats;
  const cards=[
   {label:'Marcações de hoje',count:stats?.today,previous:stats?.previousDay,reference:'face a ontem',icon:CalendarDays},

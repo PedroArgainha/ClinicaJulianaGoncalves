@@ -25,7 +25,7 @@ function monthAfter(value:string){
 }
 
 export default function ReservationsPanel() {
-  const {session, signOut} = useAuth();
+  const {session, endExpiredSession} = useAuth();
   const {markViewed,lastViewed} = useBookingUpdates();
   const previousVisit=useRef(lastViewed());
   const snapshot=useRef<string|null>(null);
@@ -64,10 +64,10 @@ export default function ReservationsPanel() {
     let active=true;setLoading(true);setError('');
     getReservationsPage(session.token,{...range,page,order:sort,search:query,asOf:snapshot.current??undefined})
       .then(result=>{if(active){snapshot.current=result.asOf;setBookings(result.items);setHasNext(result.hasNext);markViewed(result.asOf);}})
-      .catch(cause=>{if(active){setError((cause as Error).message);if((cause as {status?:number}).status===401)signOut();}})
+      .catch(cause=>{if(active){setError((cause as Error).message);if((cause as {status?:number}).status===401)endExpiredSession();}})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
-  },[session,range,page,query,sort,reload,markViewed,signOut]);
+  },[session,range,page,query,sort,reload,markViewed,endExpiredSession]);
   const isNew=(b:StaffBooking)=>Boolean(b.createdAt&&(!previousVisit.current||Date.parse(b.createdAt)>=Date.parse(previousVisit.current)));
 
   async function confirmCancel() {
@@ -79,7 +79,7 @@ export default function ReservationsPanel() {
       window.dispatchEvent(new Event('clinica:bookings-changed'));
     } catch (cause) {
       toast.error((cause as Error).message);
-      if ((cause as {status?:number}).status === 401) signOut();
+      if ((cause as {status?:number}).status === 401) endExpiredSession();
     } finally { setBusy(false); }
   }
 

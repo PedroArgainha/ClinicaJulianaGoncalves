@@ -19,7 +19,7 @@ export default function BookingFormDialog({ mode: formMode, booking, initialDate
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { session, signOut } = useAuth();
+  const { session, endExpiredSession } = useAuth();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(formMode === 'new');
   const readOnly = !editing || busy;
@@ -74,7 +74,7 @@ export default function BookingFormDialog({ mode: formMode, booking, initialDate
       toast.success(formMode === 'edit' ? 'Reserva atualizada.' : 'Reserva criada.');
       window.dispatchEvent(new Event('clinica:bookings-changed'));
       onSaved();
-    } catch (e) { setConfirmOpen(false); toast.error((e as Error).message); if ((e as {status?: number}).status === 401) signOut(); } finally { setBusy(false); }
+    } catch (e) { setConfirmOpen(false); toast.error((e as Error).message); if ((e as {status?: number}).status === 401) endExpiredSession(); } finally { setBusy(false); }
   };
 
 

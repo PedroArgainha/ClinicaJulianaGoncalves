@@ -18,17 +18,17 @@ const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', '
 
 /** Corre um pedido autenticado; se a sessão expirou, sai e volta ao login. */
 function useAuthed() {
-  const { session, signOut } = useAuth();
+  const { session, endExpiredSession } = useAuth();
   return useCallback(
     async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
       try {
         return await fn(session!.token);
       } catch (e) {
-        if ((e as { status?: number }).status === 401) signOut();
+        if ((e as { status?: number }).status === 401) endExpiredSession();
         throw e;
       }
     },
-    [session, signOut],
+    [session, endExpiredSession],
   );
 }
 

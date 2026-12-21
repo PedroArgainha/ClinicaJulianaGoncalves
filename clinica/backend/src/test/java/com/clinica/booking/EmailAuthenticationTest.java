@@ -108,6 +108,28 @@ class EmailAuthenticationTest {
   mvc.perform(post("/api/auth/logout").cookie(response.getCookie("CLINICA_SESSION"),response.getCookie("CLINICA_TRUST"))).andExpect(status().isOk());
   mvc.perform(get("/api/auth/me").cookie(response.getCookie("CLINICA_SESSION"))).andExpect(status().isUnauthorized());assertFalse(credentials.existsById(secrets.hash(response.getCookie("CLINICA_TRUST").getValue())));
  }
+ @Test void logoutCanKeepTrustedDeviceForLaterLogins()throws Exception{
+  String challenge=start();
+  var login=verify(challenge,AuthTestSupport.codes.get(email),true).andExpect(status().isOk()).andReturn().getResponse();
+  for(boolean expired:List.of(false,true)){
+   Cookie session=login.getCookie("CLINICA_SESSION");
+   Cookie trusted=login.getCookie("CLINICA_TRUST");
+   if(expired)instant=instant.plus(Duration.ofMinutes(30));
+
+   var logout=mvc.perform(post("/api/auth/logout").param("keepTrustedDevice","true").cookie(session,trusted))
+    .andExpect(status().isOk()).andReturn().getResponse();
+   assertEquals(0,logout.getCookie("CLINICA_SESSION").getMaxAge());
+   assertNull(logout.getCookie("CLINICA_TRUST"));
+   assertTrue(credentials.existsById(secrets.hash(trusted.getValue())));
+   mvc.perform(get("/api/auth/me").cookie(session,trusted)).andExpect(status().isUnauthorized());
+   mvc.perform(get("/api/auth/me").cookie(trusted)).andExpect(status().isUnauthorized());
+
+   login=mvc.perform(post("/api/auth/login").cookie(trusted).contentType("application/json")
+    .content(json.writeValueAsString(Map.of("email",email,"password",password))))
+    .andExpect(status().isOk()).andReturn().getResponse();
+   assertTrue(json.readTree(login.getContentAsString()).has("account"));
+  }
+ }
  @Test void recoveryRevokesSessionsTrustAndPendingCodesAndCannotPromoteAnAccount()throws Exception{
   Cookie old=session();String pending=start();
   var unknown=body(postJson("/api/auth/recover",Map.of("email","unknown@example.test")).andExpect(status().isOk()));var known=body(postJson("/api/auth/recover",Map.of("email",email)).andExpect(status().isOk()));assertEquals(unknown,known);

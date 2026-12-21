@@ -37,7 +37,7 @@ const time = (value: string) => new Date(value).toLocaleTimeString('pt-PT', { ti
 const baseButton = 'clinic-btn';
 const monthMarkerLimit = 30;
 export default function AgendaPanel() {
-  const { session, signOut } = useAuth();
+  const { session, endExpiredSession } = useAuth();
   const mobile=useMobileBackoffice();
   const {target:headerTarget}=useBackofficeHeader();
   const [preferredView,setView]=useState<View>('day');
@@ -67,10 +67,10 @@ export default function AgendaPanel() {
     const getEffective = session.role === 'OWNER' ? getClinicEffective : getAgendaEffective;
     getEffective(session.token, rangeFrom, rangeTo)
       .then(days => { if (active) setEffective(days); })
-      .catch((e: Error & { status?: number }) => { if (active) { setScheduleError(e.message); if (e.status === 401) signOut(); } })
+      .catch((e: Error & { status?: number }) => { if (active) { setScheduleError(e.message); if (e.status === 401) endExpiredSession(); } })
       .finally(() => { if (active) setScheduleLoading(false); });
     return () => { active = false; };
-  }, [session, signOut, rangeFrom, rangeTo, refresh]);
+  }, [session, endExpiredSession, rangeFrom, rangeTo, refresh]);
 
 
   const bookingsByDay=useMemo(()=>{
@@ -92,7 +92,7 @@ export default function AgendaPanel() {
     if (!session || !cancelTarget) return;
     setBusy(true);
     try { await cancelBooking(session.token, cancelTarget.id); toast.success('Marcação cancelada.'); setCancelTarget(null); setSelected(null); setRefresh(v => v + 1); }
-    catch (e) { const err = e as Error & { status?: number }; toast.error(err.message); if (err.status === 401) signOut(); }
+    catch (e) { const err = e as Error & { status?: number }; toast.error(err.message); if (err.status === 401) endExpiredSession(); }
     finally { setBusy(false); }
   };
   const move = (direction: number) => setFocus(current => {
