@@ -42,8 +42,12 @@ export default function ServicesSofiaAdmin() {
     await setTreatmentActive(token, Number(id), false);
     await reload();
   }
+  async function reactivate(id: string) {
+    await setTreatmentActive(token, Number(id), true);
+    await reload();
+  }
   if (loading && !services.length) return <div className="flex items-center justify-center h-64 gap-3"><Loader2 className="animate-spin text-[#93714B]"/>A carregar serviços...</div>;
   if (error && !services.length) return <div className="p-6">{error}<button className="ml-4 underline" onClick={()=>void reload()}>Tentar novamente</button></div>;
   return <div className="clinica-services-sofia"><BackofficeTable title="Serviços" type="serviços" columns={columns}
-    data={rows} categories={categories} staff={staff} searchPlaceholder="Pesquisar serviços..." onSave={save} onDelete={deactivate}/></div>;
+    data={rows} categories={categories} staff={staff} searchPlaceholder="Pesquisar serviços..." onSave={save} onDelete={deactivate} onReactivate={reactivate}/></div>;
 }

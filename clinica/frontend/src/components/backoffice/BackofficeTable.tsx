@@ -5,6 +5,7 @@ import {
   Search,
   Pencil,
   Trash2,
+  RotateCcw,
   ArrowUpDown,
   SlidersHorizontal,
   Plus,
@@ -38,6 +39,7 @@ interface BackofficeTableProps {
   type?: "utilizadores" | "produtos" | "serviços" | "vendas" | "marcações" | "outros";
   onSave?: (data: any, editingId?: string) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
+  onReactivate?: (id: string) => Promise<void>;
   categories?: Category[];
   staff?: StaffMember[];
   toolbarActions?: ReactNode;
@@ -418,6 +420,7 @@ export default function BackofficeTable({
   type = "outros",
   onSave,
   onDelete,
+  onReactivate,
   categories = [],
   staff = [],
   toolbarActions,
@@ -540,6 +543,20 @@ export default function BackofficeTable({
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const [reactivatingId, setReactivatingId] = useState<string | null>(null);
+  const handleReactivate = async (id: string) => {
+    if (!onReactivate) return;
+    setReactivatingId(id);
+    try {
+      await onReactivate(id);
+      toast.success("Serviço reativado com sucesso.");
+    } catch (error) {
+      toast.error("Erro ao reativar", { description: error instanceof Error ? error.message : "Tente novamente." });
+    } finally {
+      setReactivatingId(null);
     }
   };
 
@@ -1224,7 +1241,15 @@ export default function BackofficeTable({
                       >
                         {type === "serviços" ? <Pencil size={15} /> : <Search size={15} />}
                       </button>
-                      <button
+                      {onReactivate && row.active === false ? <button
+                        className="backoffice-action-btn"
+                        title="Reativar serviço"
+                        aria-label="Reativar serviço"
+                        disabled={reactivatingId === row.id}
+                        onClick={() => void handleReactivate(row.id)}
+                      >
+                        {reactivatingId === row.id ? <Loader2 className="animate-spin" size={15} /> : <RotateCcw size={15} />}
+                      </button> : <button
                         className="backoffice-action-btn delete"
                         title="Desativar serviço"
                         onClick={() => {
@@ -1233,7 +1258,7 @@ export default function BackofficeTable({
                         }}
                       >
                         <Trash2 size={15} />
-                      </button>
+                      </button>}
                       </>}
                     </div>
                   </td>
@@ -1351,8 +1376,8 @@ export default function BackofficeTable({
           <DialogHeader>
             <DialogTitle>Desativar serviço</DialogTitle>
             <DialogDescription>
-              Tem a certeza de que deseja eliminar este registo? Esta ação é
-              irreversível.
+              O serviço deixa de aparecer no site e de aceitar marcações. O histórico
+              de marcações mantém-se e pode reativá-lo a qualquer momento.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
