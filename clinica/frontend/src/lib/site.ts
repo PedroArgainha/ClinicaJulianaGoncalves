@@ -29,12 +29,11 @@ export const site = {
   ] satisfies Location[],
   images: {
     logo: '/images/logo.png',
-    banner: '/images/banner.jpg',
     // Banners do projeto Sofia, reutilizados como referência visual da abertura.
     homeBanners: [
-      {src:'/images/banners/banner1.png',alt:'Centro Clínico Juliana Gonçalves — saúde, beleza e bem-estar'},
+      {src:'/images/banners/banner1.webp',alt:'Centro Clínico Juliana Gonçalves — saúde, beleza e bem-estar'},
       {
-        src: '/images/banners/banner2.png',
+        src: '/images/banners/banner2.webp',
         alt: 'Sala de massagens com iluminação dourada e teto tropical',
         title: 'Um momento só para si',
         subtitle: 'Descubra os nossos rituais de relaxamento e bem-estar.',

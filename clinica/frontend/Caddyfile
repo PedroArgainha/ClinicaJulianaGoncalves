@@ -5,6 +5,9 @@
 	@push_worker path /booking-notifications-sw.js /backoffice.webmanifest
 	header @push_worker Cache-Control "no-cache"
 
+	@private_pages path /entrada /entrada/* /ativar-acesso /ativar-acesso/* /painel /painel/* /api/*
+	header @private_pages X-Robots-Tag "noindex"
+
 	@auth path /api/auth /api/auth/*
 	request_body @auth {
 		max_size 16KB

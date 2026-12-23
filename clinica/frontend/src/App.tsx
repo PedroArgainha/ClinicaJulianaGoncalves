@@ -18,6 +18,7 @@ import Login from '@/pages/Login';
 import ActivateAccess from '@/pages/ActivateAccess';
 import { ComplaintsPage, PrivacyPage, TermsPage } from '@/pages/LegalPages';
 import SecurityCheck from '@/components/SecurityCheck';
+import PageMetadata from '@/components/PageMetadata';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -51,7 +52,7 @@ export default function App() {
   const isLoginPage = useMatch('/entrada');
   return (
     <>
-      <ScrollManager /><SecurityCheck/>
+      <ScrollManager /><PageMetadata /><SecurityCheck/>
       {!location.pathname.startsWith('/painel') && <Header />}
       <main id="conteudo" className={isLoginPage ? 'bg-white' : undefined}>
         <Routes>

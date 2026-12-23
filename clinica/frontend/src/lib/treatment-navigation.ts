@@ -11,8 +11,8 @@ export const treatmentAreas = [
 export type TreatmentAreaKey=typeof treatmentAreas[number]['key'];
 /** Imagens fixas das áreas (homepage e menu). As fotos novas são do StockSnap, com licença CC0. */
 export const areaImages:Record<TreatmentAreaKey,string>={
- 'medicina-tradicional-chinesa':'/images/categorias/medicinatradicionalchinesa.png',
- 'estetica-avancada':'/images/categorias/esteticaavancada.png',
+ 'medicina-tradicional-chinesa':'/images/categorias/medicinatradicionalchinesa.webp',
+ 'estetica-avancada':'/images/categorias/esteticaavancada.webp',
  'depilacao-laser':'/images/categorias/depilacaolaser.jpg',
  'bronzeamento-natural':'/images/categorias/bronzeamentonatural.jpg',
  'terapias-integrativas':'/images/categorias/terapiasintegrativas.jpg',
