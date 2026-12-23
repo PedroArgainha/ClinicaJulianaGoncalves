@@ -102,12 +102,16 @@ public class PublicController {
     private final SlotService slots;
     private final BookingService bookings;
     private final com.clinica.booking.service.BookingPricingService pricing;
+    private final com.clinica.booking.security.AuthRateLimiter rates;
+    private static final String BOOKING_LIMIT = "Atingiu o limite de marcações online. Para marcar mais, contacte a clínica pelo 916 216 014.";
 
     public PublicController(
             TreatmentRepository treatments,
             CategoryRepository categories,
             SlotService slots,
-            BookingService bookings, com.clinica.booking.service.BookingPricingService pricing, com.clinica.booking.repo.BookingRepository bookingRepository) {
+            BookingService bookings, com.clinica.booking.service.BookingPricingService pricing, com.clinica.booking.repo.BookingRepository bookingRepository,
+            com.clinica.booking.security.AuthRateLimiter rates) {
+        this.rates = rates;
         this.treatments = treatments;
         this.categories = categories;
         this.slots = slots;
@@ -176,7 +180,8 @@ public class PublicController {
 
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.CREATED)
-    public BookingConfirmation book(@Valid @RequestBody BookingRequest req) {
+    public BookingConfirmation book(@Valid @RequestBody BookingRequest req, jakarta.servlet.http.HttpServletRequest http) {
+        limitBookings(http.getRemoteAddr(), req.customerEmail(), req.customerPhone());
         Booking b = bookings.book(req.treatmentId(), req.startsAt(), req.customerName(), req.customerEmail(), req.customerPhone(), req.reminderRequested(), req.campaignOfferId(), req.expectedPriceCents(), req.notes());
         return new BookingConfirmation(
                 b.getId(),
@@ -184,6 +189,20 @@ public class PublicController {
                 b.getStartsAt(),
                 b.getCustomerEmail(),
                 b.getCustomerPhone(), b.getPriceCents(), b.getOriginalPriceCents(), b.getDiscountPercentage(), b.getCampaignTitle(), b.getNotes());
+    }
+
+    /** Impede que alguém encha a agenda ou gaste os créditos de email/SMS com reservas em massa. */
+    private void limitBookings(String ip, String email, String phone) {
+        rates.hit("booking-ip-hour:" + ip, 6, java.time.Duration.ofHours(1), BOOKING_LIMIT);
+        rates.hit("booking-ip-day:" + ip, 15, java.time.Duration.ofDays(1), BOOKING_LIMIT);
+        if (email != null && !email.isBlank()) {
+            rates.hit("booking-email:" + email.trim().toLowerCase(java.util.Locale.ROOT), 4, java.time.Duration.ofDays(1), BOOKING_LIMIT);
+        }
+        String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+        if (digits.length() > 9) digits = digits.substring(digits.length() - 9);
+        if (!digits.isEmpty()) {
+            rates.hit("booking-phone:" + digits, 4, java.time.Duration.ofDays(1), BOOKING_LIMIT);
+        }
     }
 
     private Treatment activeTreatment(Long id) {

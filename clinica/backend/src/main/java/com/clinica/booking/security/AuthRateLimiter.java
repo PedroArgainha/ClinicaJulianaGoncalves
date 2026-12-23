@@ -13,7 +13,8 @@ import org.springframework.http.HttpStatus;
 public class AuthRateLimiter {
  private final JdbcTemplate db;private final TransactionTemplate tx;private final AuthSecrets secrets;private final AuthSettings settings;private final Clock clock;
  public AuthRateLimiter(JdbcTemplate db,PlatformTransactionManager manager,AuthSecrets secrets,AuthSettings settings,Clock clock){this.db=db;this.secrets=secrets;this.settings=settings;this.clock=clock;tx=new TransactionTemplate(manager);tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);}
- public void hit(String key,int limit,Duration period){
+ public void hit(String key,int limit,Duration period){hit(key,limit,period,"Demasiadas tentativas. Aguarde antes de tentar novamente.");}
+ public void hit(String key,int limit,Duration period,String message){
   String bucket=secrets.hash(key);Instant now=clock.instant();
   Boolean allowed=null;
   for(int retry=0;retry<3;retry++)try{allowed=tx.execute(status->{
@@ -26,6 +27,6 @@ public class AuthRateLimiter {
    if(attempts>=limit*Math.max(1,settings.rateMultiplier()))return false;
    db.update("update auth_rate_limits set attempts=attempts+1 where bucket=?",bucket);return true;
   });break;}catch(DataIntegrityViolationException e){if(retry==2)throw e;}
-  if(!Boolean.TRUE.equals(allowed))throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,"Demasiadas tentativas. Aguarde antes de tentar novamente.");
+  if(!Boolean.TRUE.equals(allowed))throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,message);
  }
 }
