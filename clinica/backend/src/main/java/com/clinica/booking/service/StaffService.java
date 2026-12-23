@@ -6,6 +6,7 @@ import com.clinica.booking.domain.Staff;
 import com.clinica.booking.repo.AvailabilityRepository;
 import com.clinica.booking.repo.StaffRepository;
 import com.clinica.booking.web.ApiException;
+import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +30,7 @@ public class StaffService {
         this.auth = auth;
     }
 
-    /** Cria a colaboradora com um horário-base de segunda a sexta (10h–20h), editável por ela. */
+    /** Cria a colaboradora com o horário semanal habitual da clínica, editável por ela. */
     @Transactional
     public Staff create(String name, String email, String password, Role role) {
         if (staff.existsByEmailIgnoreCase(email.trim())) {
@@ -44,8 +45,11 @@ public class StaffService {
         s = staff.save(s);
 
         List<Availability> defaults = new ArrayList<>();
-        for (int day = 1; day <= 5; day++) {
-            defaults.add(new Availability(s, day, LocalTime.of(10, 0), LocalTime.of(20, 0)));
+        for (DayOfWeek day : DayOfWeek.values()) {
+            for (var window : ClinicScheduleService.regularWindows(day)) {
+                defaults.add(new Availability(s, day.getValue(),
+                        LocalTime.parse(window.start()), LocalTime.parse(window.end())));
+            }
         }
         availability.saveAll(defaults);
         return s;

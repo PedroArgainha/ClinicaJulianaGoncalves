@@ -23,7 +23,10 @@ export type Service = {
   description: string | null;
   durationMinutes: number;
   priceCents: number;
-  staffIds: number[];
+  /** Só na área de gestão: o catálogo público não expõe a equipa. */
+  staffIds?: number[];
+  /** Só no catálogo público: o serviço aceita marcação online. */
+  bookable?: boolean;
   active: boolean;
   categoryId: number | null;
   imageUrl: string | null;

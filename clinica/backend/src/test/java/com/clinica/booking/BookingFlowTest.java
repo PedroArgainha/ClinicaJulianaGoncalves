@@ -129,9 +129,12 @@ class BookingFlowTest {
                     .andExpect(status().isOk());
         }
         assertEquals(1, events.stream(BookingEvents.Confirmed.class).count());
+        assertEquals("Ana Silva", events.stream(BookingEvents.Confirmed.class).findFirst().orElseThrow().info().customerName());
         assertEquals(1, events.stream(BookingEvents.Changed.class).count());
+        assertEquals("Ana Silva", events.stream(BookingEvents.Changed.class).findFirst().orElseThrow().info().customerName());
         assertEquals("ana.novo@exemplo.pt", events.stream(BookingEvents.Changed.class).findFirst().orElseThrow().info().customerEmail());
         assertEquals(1, events.stream(BookingEvents.Cancelled.class).count());
+        assertEquals("Ana Silva", events.stream(BookingEvents.Cancelled.class).findFirst().orElseThrow().info().customerName());
         JsonNode freed = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString())));
         assertEquals(slots.size(), freed.size());
     }

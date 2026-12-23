@@ -142,8 +142,13 @@ public class ClinicScheduleService {
     }
 
     private static List<TimeWindow> defaultWindows(LocalDate date) {
-        if (date.getDayOfWeek() == DayOfWeek.SUNDAY || isNationalHoliday(date)) return List.of();
-        if (date.getDayOfWeek() == DayOfWeek.SATURDAY) return List.of(new TimeWindow("09:00", "18:00"));
+        if (isNationalHoliday(date)) return List.of();
+        return regularWindows(date.getDayOfWeek());
+    }
+
+    static List<TimeWindow> regularWindows(DayOfWeek day) {
+        if (day == DayOfWeek.SUNDAY) return List.of();
+        if (day == DayOfWeek.SATURDAY) return List.of(new TimeWindow("09:00", "18:00"));
         return List.of(new TimeWindow("10:00", "20:00"));
     }
 

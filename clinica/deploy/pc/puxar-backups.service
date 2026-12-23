@@ -1,0 +1,8 @@
+[Unit]
+Description=Copiar os backups da base de dados da clínica da VPS
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/puxar-backups-clinica

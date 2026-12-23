@@ -16,8 +16,7 @@ export const site = {
   phoneHref: 'tel:+351916216014',
   email: '',
   instagramName: 'Centro Clínico Juliana Gonçalves',
-  // Colar aqui o endereço do Instagram (ex.: https://www.instagram.com/...) para o nome passar a ser uma ligação.
-  instagramUrl: '',
+  instagramUrl: 'https://www.instagram.com/centroclinicojulianagoncalves/',
   homeVisits: 'Fazemos domicílios.',
   locations: [
     {
@@ -34,15 +33,20 @@ export const site = {
     // Banners do projeto Sofia, reutilizados como referência visual da abertura.
     homeBanners: [
       {src:'/images/banners/banner1.png',alt:'Centro Clínico Juliana Gonçalves — saúde, beleza e bem-estar'},
-      {src:'/images/banners/banner2.png',alt:''},
+      {
+        src: '/images/banners/banner2.png',
+        alt: 'Sala de massagens com iluminação dourada e teto tropical',
+        title: 'Um momento só para si',
+        subtitle: 'Descubra os nossos rituais de relaxamento e bem-estar.',
+      },
     ],
     owner: '/images/juliana.jpg',
     space: [
-      { src: '/images/espaco-1.jpg', label: 'Sala de tratamento' },
-      { src: '/images/espaco-2.jpg', label: 'Receção' },
-      { src: '/images/espaco-3.jpg', label: 'Zona de spa' },
+      { src: '/images/espaco-1.jpg', label: 'Vestiário' },
+      { src: '/images/espaco-2.jpg', label: 'Sala de pedicure' },
+      { src: '/images/espaco-3.jpg', label: 'Zona de hidromassagem' },
       { src: '/images/espaco-4.jpg', label: 'Sala de massagem' },
-      { src: '/images/espaco-5.jpg', label: 'Zona de espera' },
+      { src: '/images/espaco-5.jpg', label: 'Receção' },
     ],
   },
 };

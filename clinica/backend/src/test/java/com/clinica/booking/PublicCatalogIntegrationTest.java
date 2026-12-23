@@ -28,7 +28,10 @@ class PublicCatalogIntegrationTest {
   var treatment=treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().get(0);
   treatment.setRequiresContact(true);treatment.setNavigationCategory("estetica-avancada");treatment.setSubcategory("rosto");treatments.saveAndFlush(treatment);em.clear();
   long id=treatment.getId();var list=body(mvc.perform(get("/api/services")).andExpect(status().isOk()));JsonNode contact=null;for(var service:list)if(service.get("id").asLong()==id)contact=service;
-  assertNotNull(contact);assertTrue(contact.get("requiresContact").asBoolean());assertEquals("rosto",contact.get("subcategory").asText());assertEquals("estetica-avancada",contact.get("navigationCategory").asText());
+  assertNotNull(contact);assertTrue(contact.get("requiresContact").asBoolean());
+  for(var service:list){assertFalse(service.has("staffIds"),"O catálogo público não expõe identificadores da equipa.");assertTrue(service.has("bookable"));}
+  assertFalse(contact.get("bookable").asBoolean(),"Um serviço com contacto prévio não aceita marcação online.");
+  assertTrue(java.util.stream.StreamSupport.stream(list.spliterator(),false).anyMatch(service->service.get("bookable").asBoolean()));assertEquals("rosto",contact.get("subcategory").asText());assertEquals("estetica-avancada",contact.get("navigationCategory").asText());
   LocalDate date=LocalDate.now().plusDays(15);
   for(String endpoint:List.of("slots","availability","days"))mvc.perform(get("/api/services/{id}/"+endpoint,id).param("date",date.toString()).param("from",date.toString())).andExpect(status().isNotFound());
   mvc.perform(get("/api/services/{id}/quote",id)).andExpect(status().isNotFound());

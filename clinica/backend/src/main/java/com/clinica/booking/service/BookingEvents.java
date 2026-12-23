@@ -10,6 +10,7 @@ public final class BookingEvents {
     public record Info(
             String customerEmail,
             String customerPhone,
+            String customerName,
             Instant startsAt) {}
 
     public record Confirmed(Long bookingId, Info info) {}

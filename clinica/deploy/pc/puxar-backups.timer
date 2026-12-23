@@ -1,0 +1,11 @@
+[Unit]
+Description=Copiar os backups da clínica de hora a hora
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+# Se o PC estava desligado, corre assim que ligar.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -40,6 +40,10 @@ public class BrevoSmsSender {
     }
 
     public void send(String phone, String content) {
+        send(phone, content, false);
+    }
+
+    public void send(String phone, String content, boolean unicodeEnabled) {
         if (!enabled || phone == null || phone.isBlank()) return;
         String recipient = normalize(phone);
         if (recipient == null) {
@@ -49,7 +53,8 @@ public class BrevoSmsSender {
         try {
             int status = client.post().uri(ENDPOINT)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("sender", sender, "recipient", recipient, "content", content, "type", "transactional"))
+                    .body(Map.of("sender", sender, "recipient", recipient, "content", content,
+                            "type", "transactional", "unicodeEnabled", unicodeEnabled))
                     .exchange((request, response) -> response.getStatusCode().value());
             if (status < 200 || status >= 300) {
                 log.warn("O Brevo rejeitou um SMS de marcação (HTTP {}).", status);

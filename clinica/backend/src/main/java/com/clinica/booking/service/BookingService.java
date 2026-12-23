@@ -194,6 +194,7 @@ public class BookingService {
         return new BookingEvents.Info(
                 b.getCustomerEmail(),
                 b.getCustomerPhone(),
+                b.getCustomerName(),
                 b.getStartsAt());
     }
 }

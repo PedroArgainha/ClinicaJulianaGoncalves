@@ -9,6 +9,15 @@ export const treatmentAreas = [
  {key:'spa',name:'Spa',aliases:['Spa','SPA e Rituais','Rituais Estéticos']},
 ] as const;
 export type TreatmentAreaKey=typeof treatmentAreas[number]['key'];
+/** Imagens fixas das áreas (homepage e menu). As fotos novas são do StockSnap, com licença CC0. */
+export const areaImages:Record<TreatmentAreaKey,string>={
+ 'medicina-tradicional-chinesa':'/images/categorias/medicinatradicionalchinesa.png',
+ 'estetica-avancada':'/images/categorias/esteticaavancada.png',
+ 'depilacao-laser':'/images/categorias/depilacaolaser.jpg',
+ 'bronzeamento-natural':'/images/categorias/bronzeamentonatural.jpg',
+ 'terapias-integrativas':'/images/categorias/terapiasintegrativas.jpg',
+ 'spa':'/images/categorias/spa.jpg',
+};
 export const normalizeCategory=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-PT').replace(/[^a-z0-9]/g,'');
 export const areaPath=(key:string)=>`/servicos/area/${key}`;
 export function categoryArea(category?:Category){return category?treatmentAreas.find(area=>area.aliases.some(alias=>normalizeCategory(alias)===normalizeCategory(category.name))):undefined;}
@@ -26,4 +35,4 @@ export function serviceSubcategory(service:Service,categories:Category[]):string
  const name=normalizeCategory(categories.find(c=>c.id===service.categoryId)?.name??'');
  return ['tratamentoscorporais','tratamentoscorporosto'].includes(name)?'corpo':null;
 }
-export const canBookService=(service:Service)=>service.active&&!service.requiresContact&&service.durationMinutes>=15&&service.durationMinutes<=480&&service.staffIds.length>0;
+export const canBookService=(service:Service)=>service.active&&!service.requiresContact&&service.durationMinutes>=15&&service.durationMinutes<=480&&(service.bookable??(service.staffIds?.length??0)>0);

@@ -85,6 +85,21 @@ class StaffManagementIntegrationTest {
     }
 
     @Test
+    void newStaffCanAcceptBookingsDuringClinicSaturdayHours() throws Exception {
+        String owner=ownerToken();
+        long member=createStaff(owner,"saturday-default").get("id").asLong();
+        long service=createService(owner,"Serviço de sábado",List.of(member));
+        ZoneId zone=ZoneId.of("Europe/Lisbon");
+        LocalDate saturday=LocalDate.now(zone).plusDays(14)
+                .with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY));
+        while(schedule.effectiveWindows(saturday).isEmpty()) saturday=saturday.plusWeeks(1);
+        assertTrue(hasSlot(service,saturday,saturday.atTime(9,0).atZone(zone).toInstant()));
+        assertTrue(hasSlot(service,saturday,saturday.atTime(17,0).atZone(zone).toInstant()));
+        assertFalse(hasSlot(service,saturday,saturday.atTime(18,0).atZone(zone).toInstant()));
+        assertFalse(hasSlot(service,saturday.plusDays(1),saturday.plusDays(1).atTime(10,0).atZone(zone).toInstant()));
+    }
+
+    @Test
     void ownerOnlyCreatesStaffAndCannotManageOwnerAccounts() throws Exception {
         String owner=ownerToken(), worker=login("ines@clinica.local","demo12345");
         mvc.perform(get("/api/owner/staff")).andExpect(status().isUnauthorized());

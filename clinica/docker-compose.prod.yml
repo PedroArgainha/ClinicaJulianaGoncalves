@@ -43,6 +43,8 @@ services:
       CLINIC_NAME: ${CLINIC_NAME:-Clínica}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       NOTIFICATION_EMAIL: ${NOTIFICATION_EMAIL:-}
+      BOOKING_EMAIL_INSTAGRAM_URL: ${BOOKING_EMAIL_INSTAGRAM_URL-https://www.instagram.com/centroclinicojulianagoncalves/}
+      BOOKING_EMAIL_FACEBOOK_URL: ${BOOKING_EMAIL_FACEBOOK_URL:-}
       MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM com um remetente autorizado}
       SPRING_MAIL_HOST: ${SMTP_HOST:-smtp-relay.brevo.com}
       SPRING_MAIL_PORT: ${SMTP_PORT:-587}

@@ -41,8 +41,11 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
   const initiallyAssigned = initialData?.staffIds ?? [];
   const providers = staff.filter(member => member.canProvideServices !== false);
   const activeProviders = providers.filter(member => member.active && !member.invitationPending);
-  const administrativeAssociation = staff.find(member => member.canProvideServices === false && staffIds.includes(member.id));
+  // A conta de administração (o programador) nunca é apresentada como prestadora.
+  // Uma associação antiga é retirada ao guardar, desde que fique uma prestadora ativa.
+  const administrativeIds = staff.filter(member => member.canProvideServices === false).map(member => member.id);
   const hasActiveProvider = activeProviders.some(member => staffIds.includes(member.id));
+  const savedStaffIds = hasActiveProvider ? staffIds.filter(id => !administrativeIds.includes(id)) : staffIds;
   const [imageUrl, setImageUrl] = useState(initialData?.imageUrl ?? '');
   const [navigationCategory,setNavigationCategory]=useState(initialData?.navigationCategory??'');
   const [subcategory,setSubcategory]=useState(initialData?.subcategory??'');
@@ -58,7 +61,7 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
     durationMinutes: Number(durationMinutes),
     priceCents: Math.round(Number(price || 0) * 100),
     categoryId: Number(categoryId)||null,
-    staffIds,
+    staffIds: savedStaffIds,
     imageUrl: imageUrl.trim(),
   };
 
@@ -144,12 +147,6 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
           <span>{member.name}{member.role === 'OWNER' ? ' (proprietária)' : ''}{member.invitationPending ? ' — convite pendente' : !member.active ? ' — acesso removido' : ''}</span>
         </label>)}
         {!activeProviders.length && <p className="text-xs text-[#88776A]">Não existem prestadoras com acesso ativo.</p>}
-        {administrativeAssociation && <div className="space-y-2 border-t border-neutral-200 pt-3 text-sm text-neutral-600">
-          <p>Este serviço tem uma associação à conta de administração.</p>
-          {!isReadOnly && (hasActiveProvider
-            ? <button type="button" className="text-[#795A37] underline" onClick={() => setStaffIds(current => current.filter(id => id !== administrativeAssociation.id))}>Retirar associação administrativa</button>
-            : <p>Selecione uma prestadora ativa antes de retirar a associação.</p>)}
-        </div>}
         {!staffIds.length && !isReadOnly && <p className="text-xs text-[#795A37]">Selecione quem pode realizar este serviço.</p>}
         {providers.some(member => staffIds.includes(member.id) && !activeProviders.includes(member)) && <p className="text-xs text-[#88776A]">Só prestadoras com acesso ativo disponibilizam vagas.</p>}
       </fieldset>

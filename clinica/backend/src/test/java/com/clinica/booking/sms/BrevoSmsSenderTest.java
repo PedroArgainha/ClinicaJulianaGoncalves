@@ -23,6 +23,7 @@ class BrevoSmsSenderTest {
             assertEquals("+351912345678", payload.get("recipient").asText());
             assertEquals("transactional", payload.get("type").asText());
             assertEquals("Marcacao confirmada.", payload.get("content").asText());
+            assertFalse(payload.get("unicodeEnabled").asBoolean());
             return new MockClientHttpResponse(new byte[0], HttpStatus.TOO_MANY_REQUESTS);
         });
         var enabled = new BrevoSmsSender(client, true, "test-key", "ClinicaJG");
@@ -34,5 +35,20 @@ class BrevoSmsSenderTest {
         assertEquals(1, requests.get());
         assertEquals("+33612345678", BrevoSmsSender.normalize("0033 6 12 34 56 78"));
         assertThrows(IllegalStateException.class, () -> new BrevoSmsSender(client, true, "", ""));
+    }
+
+    @Test
+    void preservesUnicodeInTransactionalMessage() {
+        var requests = new AtomicInteger();
+        var client = RestClient.builder().requestInterceptor((request, body, execution) -> {
+            requests.incrementAndGet();
+            var payload = new ObjectMapper().readTree(body);
+            assertTrue(payload.get("unicodeEnabled").asBoolean());
+            assertEquals("Marcação confirmada às 18h00.", payload.get("content").asText());
+            return new MockClientHttpResponse(new byte[0], HttpStatus.CREATED);
+        });
+        new BrevoSmsSender(client, true, "test-key", "ClinicaJG")
+                .send("912345678", "Marcação confirmada às 18h00.", true);
+        assertEquals(1, requests.get());
     }
 }

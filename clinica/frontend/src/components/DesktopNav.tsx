@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Photo } from '@/components/Photo';
 import { useCatalog } from '@/lib/catalog';
 import { cn } from '@/lib/utils';
-import {areaPath,categoryArea,treatmentAreas} from '@/lib/treatment-navigation';
+import {areaImages,areaPath,categoryArea,treatmentAreas} from '@/lib/treatment-navigation';
 
 const linkClass = 'py-4 text-xs font-light tracking-widest underline-offset-4 hover:text-gold-deep hover:underline';
 
@@ -54,7 +54,7 @@ export function DesktopNav({ className }: { className?: string }) {
               >
                 <div className="h-28 w-28 shrink-0 overflow-hidden rounded-full border-2 border-white shadow-sm xl:h-32 xl:w-32">
                   <Photo
-                    src={categories.find(category=>categoryArea(category)?.key===area.key)?.imageUrl ?? (area.key==='medicina-tradicional-chinesa'?'/images/categorias/medicinatradicionalchinesa.png':area.key==='estetica-avancada'?'/images/categorias/esteticaavancada.png':null)}
+                    src={categories.find(category=>categoryArea(category)?.key===area.key)?.imageUrl ?? areaImages[area.key]}
                     alt={area.name}
                     label={area.name}
                     className="h-full w-full transition-transform duration-300 group-hover/item:scale-105 group-focus-visible/item:scale-105 motion-reduce:transition-none"

@@ -55,14 +55,28 @@ public class PublicController {
                     t.isActive(), t.getCategory() == null ? null : t.getCategory().getId(), t.getImageUrl(), t.getNavigationCategory(), t.getSubcategory(), t.isRequiresContact());
         }
 
-        public static TreatmentView of(Treatment t) {
-            return new TreatmentView(
+    }
+
+    /** Vista do catálogo público: não expõe identificadores da equipa, só se o serviço aceita marcação online. */
+    public record PublicTreatmentView(
+            Long id,
+            String name,
+            String description,
+            int durationMinutes,
+            int priceCents,
+            boolean bookable,
+            boolean active,
+            Long categoryId,
+            String imageUrl, String navigationCategory, String subcategory, boolean requiresContact) {
+
+        public static PublicTreatmentView of(Treatment t) {
+            return new PublicTreatmentView(
                     t.getId(),
                     t.getName(),
                     t.getDescription(),
                     t.getDurationMinutes(),
                     t.getPriceCents(),
-                    t.getQualifiedStaff().stream().filter(com.clinica.booking.domain.Staff::isActive).map(com.clinica.booking.domain.Staff::getId).toList(),
+                    t.isOnlineBookable(),
                     t.isActive(),
                     t.getCategory() == null ? null : t.getCategory().getId(),
                     t.getImageUrl(), t.getNavigationCategory(), t.getSubcategory(), t.isRequiresContact());
@@ -112,20 +126,20 @@ public class PublicController {
 
     @GetMapping("/services")
     @Transactional(readOnly = true)
-    public List<TreatmentView> services() {
+    public List<PublicTreatmentView> services() {
         return treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().stream()
-                .map(TreatmentView::of)
+                .map(PublicTreatmentView::of)
                 .toList();
     }
 
     /** Só serviços reserváveis e reservas confirmadas; sem expor dados de clientes. */
     @GetMapping("/services/popular")
     @Transactional(readOnly = true)
-    public List<TreatmentView> popularServices() {
+    public List<PublicTreatmentView> popularServices() {
         var available = treatments.findByActiveTrueAndStaffActiveTrueOrderByIdAsc().stream().filter(Treatment::isOnlineBookable)
                 .collect(java.util.stream.Collectors.toMap(Treatment::getId, t -> t));
         return bookingRepository.findMostBookedTreatmentIds(com.clinica.booking.domain.BookingStatus.CONFIRMED).stream()
-                .filter(available::containsKey).limit(9).map(id -> TreatmentView.of(available.get(id))).toList();
+                .filter(available::containsKey).limit(9).map(id -> PublicTreatmentView.of(available.get(id))).toList();
     }
 
     @GetMapping("/services/{id}/days")

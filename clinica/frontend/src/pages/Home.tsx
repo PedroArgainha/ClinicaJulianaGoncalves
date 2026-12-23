@@ -10,7 +10,8 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { Button } from '@/components/ui/button';
 import { useCatalog } from '@/lib/catalog';
 import { site } from '@/lib/site';
-import {areaPath,treatmentAreas} from '@/lib/treatment-navigation';
+import { cn } from '@/lib/utils';
+import {areaImages,areaPath,treatmentAreas} from '@/lib/treatment-navigation';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { A11y, Navigation, Autoplay } from 'swiper/modules';
 import '@/styles/home-banner.css';
@@ -31,7 +32,18 @@ function Hero() {
         a11y={{prevSlideMessage:'Banner anterior',nextSlideMessage:'Banner seguinte',slideLabelMessage:'Banner {{index}} de {{slidesLength}}'}}
         className="home-banner h-140 md:h-125 lg:h-180">
         {site.images.homeBanners.map((banner,index)=><SwiperSlide key={banner.src}>
-          <div className="relative h-full w-full"><Photo src={banner.src} alt={banner.alt} loading={index===0?'eager':'lazy'} fetchPriority={index===0?'high':'auto'} className="absolute inset-0 h-full w-full"/></div>
+          <div className="relative h-full w-full bg-[#211309]">
+            <Photo src={banner.src} alt={banner.alt} loading={index===0?'eager':'lazy'} fetchPriority={index===0?'high':'auto'}
+              className={cn('absolute inset-0 h-full w-full', banner.title && 'object-[72%_center] md:object-center')}/>
+            {banner.title && (
+              <div className="absolute inset-0 flex items-end justify-center bg-linear-to-t from-black/85 via-black/20 to-transparent px-10 pb-14 md:items-center md:justify-start md:bg-linear-to-r md:from-black/70 md:via-black/10 md:to-transparent md:pb-0 md:pl-[8%]">
+                <div className="max-w-xl text-center text-[#F5D4A4] md:w-[52%] md:text-left">
+                  <p className="font-script text-5xl leading-tight sm:text-6xl lg:text-7xl xl:text-8xl">{banner.title}</p>
+                  <p className="mt-4 font-sans text-sm leading-relaxed md:text-base lg:text-xl">{banner.subtitle}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </SwiperSlide>)}
       </Swiper>
       <div className="bg-white px-6 py-5 lg:hidden">
@@ -62,7 +74,7 @@ function Intro() {
   );
 }
 
-const homeCategories=treatmentAreas.map(area=>({...area,imageUrl:area.key==='medicina-tradicional-chinesa'?'/images/categorias/medicinatradicionalchinesa.png':area.key==='estetica-avancada'?'/images/categorias/esteticaavancada.png':null}));
+const homeCategories=treatmentAreas.map(area=>({...area,imageUrl:areaImages[area.key]}));
 
 /** As seis categorias da homepage são fixas; as ligações usam o catálogo quando disponível. */
 function Services() {
@@ -96,7 +108,7 @@ const bounceTransforms = [
 
 function Space() {
   return (
-    <section id="espaco" className="overflow-hidden bg-card px-4 pt-12 pb-32 md:pt-16 md:pb-48" aria-labelledby="espaco-title">
+    <section id="espaco" className="overflow-hidden bg-card px-4 py-12 md:py-16" aria-labelledby="espaco-title">
       <SectionTitle overline="CONHEÇA" id="espaco-title">
         O espaço
       </SectionTitle>
@@ -133,7 +145,7 @@ function Contacts() {
   const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.mapQuery)}`;
 
   return (
-    <section id="contactos" className="bg-white px-4 py-32 md:py-48" aria-labelledby="contactos-title">
+    <section id="contactos" className="bg-white px-4 py-12 md:py-16" aria-labelledby="contactos-title">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row">
         <div className="flex w-full flex-col md:w-1/2">
           <div className="flex w-full flex-col justify-center gap-10 bg-white p-8 md:p-12">
