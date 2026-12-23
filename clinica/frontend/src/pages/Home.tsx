@@ -93,7 +93,7 @@ function Services() {
           </Link>;
         })}
       </div>
-      <div className="mt-12 text-center"><Button asChild className="bg-[#93714B] text-white hover:bg-[#795A37]"><Link to="/servicos">Ver todos os serviços</Link></Button></div>
+      <div className="mt-12 text-center"><Button asChild className="bg-[#93714B] text-white hover:bg-[#795A37] hover:text-white"><Link to="/servicos">Ver todos os serviços</Link></Button></div>
     </section>
   );
 }

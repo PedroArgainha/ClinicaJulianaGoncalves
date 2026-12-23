@@ -29,27 +29,28 @@ public class BookingEmailTemplates {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-zA-Z]+)\\}\\}");
 
     public enum Type {
-        CONFIRMATION(
+        CONFIRMATION("&#10003;",
                 "A sua marcação está confirmada", "Data da marcação", "Hora",
                 "A sua marcação no %s está confirmada. Agradecemos a sua preferência e esperamos por si na data e horário indicados abaixo.",
                 "Caso necessite de alterar ou cancelar a sua marcação, ou tenha alguma questão, entre em contacto connosco através dos contactos oficiais da clínica.",
                 "Agradecemos a sua preferência e esperamos por si!"),
-        CHANGE(
+        CHANGE("&#8635;",
                 "A sua marcação foi alterada", "Nova data", "Novo horário",
                 "Informamos que a sua marcação no %s foi alterada.",
                 "As informações apresentadas correspondem à sua marcação atualizada. Caso necessite de algum esclarecimento, entre em contacto connosco.",
                 "Agradecemos a sua compreensão."),
-        CANCELLATION(
+        CANCELLATION("&#10005;",
                 "A sua marcação foi cancelada", "Marcação cancelada", "Hora",
                 "Informamos que a sua marcação no %s foi cancelada.",
                 "Se pretender efetuar uma nova marcação, poderá fazê-lo através do nosso website ou contactar diretamente a clínica.",
                 "Agradecemos a sua compreensão."),
-        REMINDER(
+        REMINDER("!",
                 "Lembrete da sua marcação", "Data", "Hora",
                 "Gostaríamos de recordar que tem uma marcação agendada no %s.",
                 "Se não puder comparecer, agradecemos que entre em contacto connosco assim que possível.",
                 "Esperamos por si!");
 
+        private final String icon;
         private final String title;
         private final String dateLabel;
         private final String timeLabel;
@@ -57,7 +58,8 @@ public class BookingEmailTemplates {
         private final String instructions;
         private final String closing;
 
-        Type(String title, String dateLabel, String timeLabel, String introduction, String instructions, String closing) {
+        Type(String icon, String title, String dateLabel, String timeLabel, String introduction, String instructions, String closing) {
+            this.icon = icon;
             this.title = title;
             this.dateLabel = dateLabel;
             this.timeLabel = timeLabel;
@@ -109,23 +111,24 @@ public class BookingEmailTemplates {
         addSocial(socialLinks, plainSocial, "Facebook", facebookUrl);
 
         String location = cancelled ? "" : """
-                <p style="margin:24px 0 8px;font-size:15px;line-height:23px;font-weight:bold;color:#795A37;">Onde nos encontrar</p>
-                <p style="margin:0 0 8px;font-size:15px;line-height:24px;">%s<br>%s</p>
-                <p style="margin:0;font-size:15px;line-height:24px;"><a href="%s" style="color:#795A37;text-decoration:underline;font-weight:bold;">Como chegar</a></p>
-                """.formatted(escape(ADDRESS), escape(CITY), escape(DIRECTIONS));
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="margin-top:16px;background-color:#FFFFFF;border:1px solid #E5E5E5;">
+                  <tr><td style="padding:16px;">
+                    <p style="margin:0 0 6px;font-size:11px;line-height:16px;text-transform:uppercase;letter-spacing:2px;color:#A3A3A3;">Onde nos encontrar</p>
+                    <p style="margin:0 0 14px;font-size:15px;line-height:23px;font-weight:500;color:#262626;">%s<br><span style="font-weight:400;color:#525252;">%s</span></p>
+                    %s
+                  </td></tr>
+                </table>
+                """.formatted(escape(ADDRESS), escape(CITY), button("Como chegar", DIRECTIONS));
         String action = cancelled ? """
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-                  <td bgcolor="#795A37" style="background-color:#795A37;border:1px solid #795A37;">
-                    <a href="%s" style="display:inline-block;padding:13px 22px;border:1px solid #795A37;color:#FFFFFF;font-size:15px;line-height:22px;font-weight:bold;text-decoration:none;">Fazer nova marcação</a>
-                  </td>
-                </tr></table>
-                """.formatted(escape(bookingUrl)) : "";
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;"><tr><td>%s</td></tr></table>
+                """.formatted(button("Fazer nova marcação", bookingUrl)) : "";
         String social = socialLinks.isEmpty() ? "" : """
                 <p style="margin:0 0 12px;font-size:13px;line-height:20px;">%s</p>
                 """.formatted(String.join(" &nbsp;·&nbsp; ", socialLinks));
 
         var values = Map.ofEntries(
                 Map.entry("title", escape(type.title)),
+                Map.entry("icon", type.icon),
                 Map.entry("clinicName", escape(clinic)),
                 Map.entry("greeting", escape(greeting)),
                 Map.entry("introduction", escape(introduction)),
@@ -160,9 +163,19 @@ public class BookingEmailTemplates {
         return new Email(type.title + " | " + clinic, String.join("\n\n", plain), html);
     }
 
+    private static String button(String label, String url) {
+        return """
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0"><tr>
+                  <td align="center" bgcolor="#93714B" style="background-color:#93714B;">
+                    <a class="btn" href="%s" style="display:block;padding:14px 20px;border:1px solid #93714B;background-color:#93714B;color:#FFFFFF;font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;font-weight:700;letter-spacing:2px;text-transform:uppercase;text-align:center;text-decoration:none;">%s</a>
+                  </td>
+                </tr></table>
+                """.formatted(escape(url), escape(label));
+    }
+
     private static void addSocial(List<String> html, List<String> plain, String name, String url) {
         if (url.isEmpty()) return;
-        html.add("<a href=\"%s\" style=\"color:#795A37;text-decoration:underline;font-weight:bold;\">%s</a>"
+        html.add("<a href=\"%s\" style=\"color:#93714B;text-decoration:none;font-weight:600;\">%s</a>"
                 .formatted(escape(url), name));
         plain.add(name + ": " + url);
     }
