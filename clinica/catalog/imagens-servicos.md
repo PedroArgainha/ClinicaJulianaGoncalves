@@ -1,7 +1,7 @@
 # Imagens dos serviços
 
 Fotografias em `frontend/public/images/servicos`, recortadas e convertidas para WebP (máx. 960x720).
-Todas permitem uso comercial sem atribuição obrigatória, exceto as marcadas «Por confirmar». Consultado em 28/12/2026.
+Todas permitem uso comercial sem atribuição obrigatória, exceto as marcadas «Autorização da clínica», cuja autorização de uso foi confirmada pelo responsável do site em 29/12/2026. Consultado em 28/12/2026.
 
 | Imagem | Serviço | Licença | Origem |
 |---|---|---|---|
@@ -30,8 +30,8 @@ Todas permitem uso comercial sem atribuição obrigatória, exceto as marcadas �
 | laser-mulher-buco-queixo.webp | Laser díodo LED — mulher — buço + queixo | CC0 (StockSnap) | https://stocksnap.io/photo/smiling-woman-NAQDACNUFE |
 | laser-homem-corpo.webp | Laser díodo LED — homem — corpo inteiro | CC0 (Wikimedia Commons) | https://commons.wikimedia.org/wiki/File:Depilacja_laserowa.jpg |
 | laser-homem-barba.webp | Laser díodo LED — homem — barba; Laser díodo LED — homem — barba + pescoço | Burst (uso comercial, sem atribuição) | https://www.shopify.com/stock-photos/photos/profile-of-a-man-with-beard-and-styled-hair |
-| laser-homem-peito-dorso.webp | Laser díodo LED — homem — peito + abdómen + dorso | **Por confirmar: não publicar sem licença** | Vista em narumiestetica.es (site de outra clínica); autor desconhecido |
-| laser-homem-peito-costas.webp | Laser díodo LED — homem — peito + abdómen + costas + axilas | **Por confirmar: não publicar sem licença** | A mesma fotografia de laser-homem-peito-dorso.webp, com outro recorte |
+| laser-homem-peito-dorso.webp | Laser díodo LED — homem — peito + abdómen + dorso | Autorização da clínica | Vista em narumiestetica.es (site de outra clínica); autor desconhecido |
+| laser-homem-peito-costas.webp | Laser díodo LED — homem — peito + abdómen + costas + axilas | Autorização da clínica | A mesma fotografia de laser-homem-peito-dorso.webp, com outro recorte |
 | massagem-aromoterapia.webp | Massagem Aromoterapia | Burst (uso comercial, sem atribuição) | https://www.shopify.com/stock-photos/photos/candles-and-natural-oil-at-spa |
 | pilates.webp | Pilates individual | Burst (uso comercial, sem atribuição) | https://www.shopify.com/stock-photos/photos/core-strength-workout |
 | massagem-express.webp | Massagem Express | Burst (uso comercial, sem atribuição) | https://www.shopify.com/stock-photos/photos/back-massage |
