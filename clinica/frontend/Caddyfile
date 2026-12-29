@@ -39,3 +39,8 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 	}
 }
+
+# WWW_ADDRESS é definido no Compose de produção. Quem escreve o endereço com www passa para o endereço principal.
+{$WWW_ADDRESS:http://www.localhost} {
+	redir https://{$SITE_ADDRESS:localhost}{uri} permanent
+}

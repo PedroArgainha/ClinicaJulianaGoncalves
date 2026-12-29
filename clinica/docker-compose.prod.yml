@@ -66,6 +66,7 @@ services:
       - backend
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?defina SITE_ADDRESS com o domínio do site}
+      WWW_ADDRESS: www.${SITE_ADDRESS}
     ports:
       - "80:80"
       - "443:443"

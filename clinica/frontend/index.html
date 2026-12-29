@@ -11,11 +11,16 @@
     <!-- Primeiro banner da homepage: começa a carregar antes do JavaScript. -->
     <link rel="preload" as="image" type="image/webp" href="/images/banners/banner1-mobile.webp" media="(max-width: 767.98px)" fetchpriority="high" />
     <link rel="preload" as="image" type="image/webp" href="/images/banners/banner1-desktop.webp" media="(min-width: 767.99px)" fetchpriority="high" />
+    <!-- O Google também lê o apple-touch-icon: nas páginas públicas tem de ser a mesma gota (ver PageMetadata). -->
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon.png" />
     <link rel="manifest" href="/backoffice.webmanifest" />
-    <link rel="apple-touch-icon" href="/icons/backoffice-180.png" />
+    <link rel="apple-touch-icon" href="/icons/favicon-180.png" />
     <meta name="apple-mobile-web-app-title" content="Clínica JG" />
     <meta name="theme-color" content="#f5efe6" />
+    <!-- Nome do site nos resultados do Google. -->
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebSite","name":"Centro Clínico Juliana Gonçalves","url":"https://centroclinicojulianagoncalves.pt/"}
+    </script>
   </head>
   <body>
     <div id="root"></div>
