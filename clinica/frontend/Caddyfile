@@ -19,6 +19,12 @@
 		}
 	}
 
+	@search_files path /robots.txt /sitemap.xml
+	handle @search_files {
+		root * /srv
+		file_server
+	}
+
 	handle {
 		root * /srv
 		try_files {path} /index.html

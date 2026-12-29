@@ -33,8 +33,11 @@ function Hero() {
         className="home-banner h-140 md:h-125 lg:h-180">
         {site.images.homeBanners.map((banner,index)=><SwiperSlide key={banner.src}>
           <div className="relative h-full w-full bg-[#211309]">
-            <Photo src={banner.src} alt={banner.alt} loading={index===0?'eager':'lazy'} fetchPriority={index===0?'high':'auto'}
-              className={cn('absolute inset-0 h-full w-full', banner.title && 'object-[72%_center] md:object-center')}/>
+            <picture>
+              {banner.mobileSrc && <source media="(max-width: 767.98px)" srcSet={banner.mobileSrc}/>}
+              <Photo src={banner.src} alt={banner.alt} loading={index===0?'eager':'lazy'} fetchPriority={index===0?'high':'auto'}
+                className={cn('absolute inset-0 h-full w-full', banner.title && 'object-[72%_center] md:object-center')}/>
+            </picture>
             {banner.title && (
               <div className="absolute inset-0 flex items-end justify-center bg-linear-to-t from-black/85 via-black/20 to-transparent px-10 pb-14 md:items-center md:justify-start md:bg-linear-to-r md:from-black/70 md:via-black/10 md:to-transparent md:pb-0 md:pl-[8%]">
                 <div className="max-w-xl text-center text-[#F5D4A4] md:w-[52%] md:text-left">
