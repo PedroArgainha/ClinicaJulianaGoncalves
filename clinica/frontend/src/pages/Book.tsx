@@ -12,13 +12,31 @@ import {site} from '@/lib/site';
 
 const dateISO=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
+/** Hoje, se houver vagas; senão, o primeiro dia com vagas nos próximos três meses. Numa oferta, só conta até ao fim da promoção. */
+async function firstDayWithVacancies(serviceId:number,campaignOfferId:number|null):Promise<string|null>{
+ const today=todayISO();
+ const lastDay=campaignOfferId?(await getBookingQuote(serviceId,campaignOfferId,today)).promotionEndsOn:null;
+ for(const [offset,count] of [[0,31],[31,60]]){
+  const start=parseDay(today);start.setDate(start.getDate()+offset);
+  if(lastDay&&dateISO(start)>lastDay)return null;
+  const found=(await getDays(serviceId,dateISO(start),count)).find(day=>day.free>0&&(!lastDay||day.date<=lastDay));
+  if(found)return found.date;
+ }
+ return null;
+}
+
 /** Fluxo visual AppointmentPopup da Sofia, ligado ao calendário global da clínica. */
 export default function Book() {
  const {services,loading,error:catalogError}=useCatalog();
  const [params,setParams]=useSearchParams();
  const serviceId=Number(params.get('servico'))||null;
  const campaignOfferId=Number(params.get('oferta'))||null;
- const date=params.get('data')||todayISO();
+ // Sem dia no endereço, a página escolhe o primeiro com vagas; um dia escolhido pela pessoa mantém-se.
+ const chosenDate=params.get('data');
+ const autoKey=`${serviceId}:${campaignOfferId}`;
+ const [autoDay,setAutoDay]=useState<{key:string;date:string|null}|null>(null);
+ const findingDay=Boolean(serviceId&&!chosenDate&&autoDay?.key!==autoKey);
+ const date=chosenDate||(autoDay?.key===autoKey?autoDay.date:null)||todayISO();
  const [step,setStep]=useState(0);
  const [currentMonth,setCurrentMonth]=useState(()=>date.slice(0,7)+'-01');
  const selectedDate=useMemo(()=>parseDay(date),[date]);
@@ -69,22 +87,33 @@ export default function Book() {
  const filteredServices=catalogServices.filter(s=>normalise(s.name).includes(normalise(serviceSearch.trim())));
  const getLisbonDateNumber=(d:Date)=>Number(dateISO(d).replaceAll('-',''));
  const withinPromotion=(d:Date)=>!campaignOfferId||!quote||((!quote.promotionStartsOn||dateISO(d)>=quote.promotionStartsOn)&&(!quote.promotionEndsOn||dateISO(d)<=quote.promotionEndsOn));
- useEffect(()=>{if(!serviceId&&!params.has('servico')&&services.some(canBookService))setParams({servico:String(services.find(canBookService)!.id),data:date},{replace:true});},[services,serviceId,params,setParams,date]);
+ useEffect(()=>{if(!serviceId&&!params.has('servico')&&services.some(canBookService))setParams({servico:String(services.find(canBookService)!.id),...(chosenDate?{data:chosenDate}:{})},{replace:true});},[services,serviceId,params,setParams,chosenDate]);
+ useEffect(()=>{
+  if(!findingDay||!serviceId)return;
+  let active=true;
+  // Se a procura falhar, abre no dia de hoje; os pedidos seguintes mostram o erro.
+  firstDayWithVacancies(serviceId,campaignOfferId).catch(()=>null).then(found=>{
+   if(!active)return;
+   setAutoDay({key:autoKey,date:found});setCurrentMonth((found??todayISO()).slice(0,7)+'-01');
+  });
+  return()=>{active=false;};
+ },[findingDay,serviceId,campaignOfferId,autoKey]);
  useEffect(()=>{if(isServiceDropdownOpen)setServiceSearch('');},[isServiceDropdownOpen]);
  useEffect(()=>{
   let active=true;setMonthError('');setMonthAvailability(null);
-  if(!serviceId)return;
+  if(!serviceId||findingDay)return;
   const first=parseDay(currentMonth),count=new Date(first.getFullYear(),first.getMonth()+1,0).getDate()+7;
   getDays(serviceId,currentMonth,count).then(days=>{if(active)setMonthAvailability({key:monthKey,days});})
    .catch(cause=>{if(active)setMonthError((cause as Error).message);});
   return()=>{active=false;};
- },[serviceId,currentMonth,monthKey]);
+ },[serviceId,currentMonth,monthKey,findingDay]);
  useEffect(()=>{
   let active=true;
   let timer:ReturnType<typeof setTimeout>;
   setSelectedTime(null);setTimeSlots([]);setAvailabilityKey('');setAvailabilityError('');
   if(!serviceId){setIsLoadingBusyIntervals(false);return;}
   setIsLoadingBusyIntervals(true);
+  if(findingDay)return;
   // O pedido começa logo; os dados só aparecem depois da pausa mínima comum.
   const pause=new Promise<void>(resolve=>{timer=setTimeout(resolve,450);});
   const result=getSlotAvailability(serviceId,date).then(items=>({items,error:''})).catch(cause=>({items:[] as SlotAvailability[],error:(cause as Error).message}));
@@ -94,14 +123,14 @@ export default function Book() {
     setAvailabilityKey(`${serviceId}:${date}:${revision}`);setIsLoadingBusyIntervals(false);
   });
   return()=>{active=false;clearTimeout(timer);};
- },[serviceId,date,revision]);
+ },[serviceId,date,revision,findingDay]);
  useEffect(()=>{
   let active=true;setQuoteResult(null);setQuoteError('');
-  if(!serviceId)return;setQuoteLoading(true);
+  if(!serviceId||findingDay)return;setQuoteLoading(true);
   getBookingQuote(serviceId,campaignOfferId,date).then(value=>{if(active)setQuoteResult({key:quoteKey,value});})
    .catch(cause=>{if(active)setQuoteError((cause as Error).message);}).finally(()=>{if(active)setQuoteLoading(false);});
   return()=>{active=false;};
- },[serviceId,campaignOfferId,date,quoteKey]);
+ },[serviceId,campaignOfferId,date,quoteKey,findingDay]);
  useEffect(()=>{
   const close=(e:MouseEvent)=>{if(!dropdownRef.current?.contains(e.target as Node))setIsServiceDropdownOpen(false);};
   const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'){setIsServiceDropdownOpen(false);serviceTriggerRef.current?.focus({preventScroll:true});}};
@@ -113,7 +142,7 @@ export default function Book() {
   if(pendingDayScroll.current){strip.scrollTo({left:pendingDayScroll.current==='end'?strip.scrollWidth-strip.clientWidth:0,behavior:'instant'});pendingDayScroll.current=null;return;}
   const anchor=strip.querySelector<HTMLElement>('[aria-pressed="true"]')??strip.querySelector<HTMLElement>('[data-is-today="true"]');
   if(anchor)strip.scrollLeft=Math.max(0,anchor.offsetLeft-strip.offsetLeft-strip.clientWidth/2+anchor.clientWidth/2);
- },[currentMonth,loading,step]);
+ },[currentMonth,loading,step,autoDay]);
  useEffect(()=>{
   const panel=document.querySelector<HTMLElement>(`[data-booking-step="${step}"]`);
   panel?.focus({preventScroll:true});
@@ -122,7 +151,7 @@ export default function Book() {
    window.scrollTo({top:Math.max(0,window.scrollY+panel.getBoundingClientRect().top-headerHeight-16),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
  },[step]);
- function pickService(id:number){setStep(0);setSubmitError('');setParams({servico:String(id),data:date},{replace:true});}
+ function pickService(id:number){setStep(0);setSubmitError('');setParams({servico:String(id),...(chosenDate?{data:chosenDate}:{})},{replace:true});}
  function pickDate(day:Date){setSubmitError('');if(dateISO(day).slice(0,7)!==currentMonth.slice(0,7)){pendingDayScroll.current=null;setCurrentMonth(dateISO(day).slice(0,7)+'-01');}setParams({servico:String(serviceId),data:dateISO(day),...(campaignOfferId?{oferta:String(campaignOfferId)}:{})},{replace:true});}
  function moveMonth(amount:number){
   const d=parseDay(currentMonth);d.setMonth(d.getMonth()+amount);
@@ -153,7 +182,7 @@ export default function Book() {
  if(requestedService?.requiresContact)return <section className="mx-auto max-w-xl px-6 py-16"><h1 className="text-2xl font-semibold">{requestedService.name}</h1><p className="mt-4 text-neutral-500">Este tratamento requer contacto prévio com a clínica.</p><a className="mt-6 inline-flex bg-[#93714B] px-6 py-3 text-white" href={site.phoneHref}>Pedir informações</a></section>;
  return <div className="flex min-h-screen flex-col bg-zinc-50 pb-24 font-sans">
   <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 md:px-8 lg:px-12 xl:px-20">
-   <div className="mb-16 mt-8 text-center"><p className="mb-2 text-lg font-light text-black">SERVIÇO</p><h1 className="text-3xl font-semibold uppercase text-[#93714B] md:text-4xl">MARCAÇÃO</h1></div>
+   <div className="mb-16 mt-8 text-center"><p className="mb-2 text-lg font-light text-black">SERVIÇO</p><h1 className="text-3xl font-semibold uppercase text-[#93714B] md:text-4xl">Marcação online</h1><p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-neutral-600 md:text-base">Escolha o tratamento, o dia e a hora que prefere e deixe os seus contactos. O Centro Clínico Juliana Gonçalves fica em Ponte, Guimarães.</p></div>
    {catalogError&&<Notice>{catalogError}</Notice>}
    {loading&&<p role="status" className="flex items-center justify-center gap-3 py-12 text-neutral-500"><Loader2 className="animate-spin" size={20}/>A carregar serviços…</p>}
    {!loading&&!catalogError&&!services.length&&<p className="py-12 text-center text-neutral-500">Não existem serviços disponíveis neste momento.</p>}

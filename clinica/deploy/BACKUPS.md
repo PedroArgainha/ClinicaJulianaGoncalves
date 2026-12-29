@@ -46,10 +46,10 @@ O script só corre quando é chamado. Como o Docker precisa de `sudo`, o backup 
 sudo crontab -e
 ```
 
-E acrescenta esta linha. O `chown` no fim devolve os ficheiros ao teu utilizador, para o PC os conseguir copiar:
+E acrescenta esta linha, que faz o backup todos os dias à meia-noite (hora do servidor; em UTC, corresponde à 01:00 de Lisboa no verão). O `chown` no fim devolve os ficheiros ao teu utilizador, para o PC os conseguir copiar:
 
 ```
-30 3 * * * cd /opt/clinica/ClinicaJulianaGoncalves/clinica && bash deploy/backup.sh >> backups/backup.log 2>&1; chown -R pedroargainha:pedroargainha /opt/clinica/ClinicaJulianaGoncalves/clinica/backups
+0 0 * * * cd /opt/clinica/ClinicaJulianaGoncalves/clinica && bash deploy/backup.sh >> backups/backup.log 2>&1; chown -R pedroargainha:pedroargainha /opt/clinica/ClinicaJulianaGoncalves/clinica/backups
 ```
 
 Para fazer um backup à mão, por exemplo antes de uma alteração arriscada:

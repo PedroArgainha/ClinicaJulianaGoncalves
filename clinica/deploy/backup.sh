@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cópia de segurança diária da base de dados. Correr a partir da pasta do projeto.
-# Exemplo de cron (todos os dias às 03:30):
-#   30 3 * * * cd /opt/clinica && bash deploy/backup.sh
+# Exemplo de cron (todos os dias à meia-noite):
+#   0 0 * * * cd /opt/clinica && bash deploy/backup.sh
 set -euo pipefail
 
 umask 077
