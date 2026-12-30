@@ -22,8 +22,8 @@ public class BookingEmailTemplates {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu", PORTUGUESE);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH'h'mm", PORTUGUESE);
     private static final String WEBSITE = "https://centroclinicojulianagoncalves.pt";
-    private static final String DIRECTIONS = "https://www.google.com/maps/search/?api=1&query=Rua%20S.%20Jo%C3%A3o%20Batista%20737%2C%204805-319%20Ponte-Guimar%C3%A3es%2C%20Portugal";
-    private static final String ADDRESS = "Rua S. João Batista, n.º 737";
+    private static final String DIRECTIONS = "https://www.google.com/maps/search/?api=1&query=Rua%20S.%20Jo%C3%A3o%20Batista%20721%2C%204805-319%20Ponte-Guimar%C3%A3es%2C%20Portugal";
+    private static final String ADDRESS = "Rua S. João Batista, n.º 721";
     private static final String CITY = "4805-319 Ponte, Guimarães";
     private static final String PHONE = "916 216 014";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-zA-Z]+)\\}\\}");

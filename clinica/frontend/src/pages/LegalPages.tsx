@@ -7,7 +7,7 @@ const complaintsPortal = 'https://www.livroreclamacoes.pt/';
 const ersComplaints = 'https://www.ers.pt/pt/utentes/reclamacoes/';
 const cnpd = 'https://www.cnpd.pt/';
 const linkStyle = 'font-medium text-gold-deep underline underline-offset-4';
-const address = 'Rua S. João Batista, n.º 737, 4805-319 Ponte, Guimarães';
+const address = 'Rua S. João Batista, n.º 721, 4805-319 Ponte, Guimarães';
 const updated = '2026-12-01';
 
 function ClinicContact() {

@@ -68,9 +68,12 @@ function Intro() {
         <div>
         
           <p className="text-center font-script text-5xl text-gold-deep md:text-left md:text-6xl">by Juliana Gonçalves</p>
-          <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-muted-foreground md:text-lg">
-            Três áreas de cuidado no mesmo centro: medicina tradicional chinesa e terapias, estética avançada e rituais estéticos. Escolha o serviço, veja as horas livres e marque online. Se preferir, vamos a sua casa.
-          </p>
+          <div className="mt-4 max-w-[52ch] space-y-4 text-base leading-relaxed text-muted-foreground md:text-lg">
+            <p>Formada em Medicina Tradicional Chinesa e com formação complementar em terapias integrativas e estética avançada, acredito numa abordagem personalizada, que valoriza o equilíbrio entre a saúde, a beleza e o bem-estar.</p>
+            <p>Criei um espaço onde o conhecimento, a inovação tecnológica e o cuidado humano se encontram, proporcionando experiências e tratamentos adaptados às necessidades de cada pessoa.</p>
+            <p>A minha missão é cuidar de forma diferenciada, com profissionalismo, dedicação e respeito pela individualidade de quem confia em nós.</p>
+            <p>Mais do que cuidar da beleza, cuidamos de si como um todo.</p>
+          </div>
         </div>
       </div>
     </section>

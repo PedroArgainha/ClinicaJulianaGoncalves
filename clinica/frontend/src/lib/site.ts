@@ -22,9 +22,9 @@ export const site = {
     {
       id: 'guimaraes',
       city: 'Guimarães',
-      line1: 'Rua S. João Batista, nº 737',
+      line1: 'Rua S. João Batista, nº 721',
       line2: '4805-319 Ponte-Guimarães',
-      mapQuery: 'Rua S. João Batista 737, 4805-319 Guimarães, Portugal',
+      mapQuery: 'Rua S. João Batista 721, 4805-319 Guimarães, Portugal',
     },
   ] satisfies Location[],
   images: {
