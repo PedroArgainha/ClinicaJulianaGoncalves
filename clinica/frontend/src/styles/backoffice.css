@@ -101,7 +101,7 @@ body.backoffice [data-slot="dialog-title"] { font-family: var(--font-sans) !impo
 
 /* Navegação móvel recolhível; as permissões dos links mantêm-se partilhadas. */
 .backoffice-mobile-header { display: none; }
-[role="dialog"].backoffice-mobile-drawer { position: fixed; inset: 0 auto 0 0; width: min(320px, calc(100vw - 32px)); max-width: none; height: 100dvh; max-height: 100dvh; transform: none; translate: none; display: flex; flex-direction: column; padding: 0; border: 0; overflow-y: auto; background: #FFFFFF; animation: backoffice-drawer-enter 200ms ease-out; }
+[role="dialog"].backoffice-mobile-drawer { position: fixed; inset: 0 auto 0 0; width: min(320px, calc(100vw - 32px)); max-width: none; height: 100dvh; max-height: 100dvh; display: flex; flex-direction: column; padding: 0; border: 0; overflow-y: auto; background: #FFFFFF; animation: backoffice-drawer-enter 200ms ease-out; }
 .backoffice-drawer-links { display: flex; flex: 1; flex-direction: column; gap: 16px; padding: 56px 0 24px; }
 @keyframes backoffice-drawer-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @media(max-width:1023px) {

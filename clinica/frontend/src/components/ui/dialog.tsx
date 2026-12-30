@@ -9,7 +9,7 @@ const DialogClose = DialogPrimitive.Close;
 
 function DialogContent({
   className, children, placement = 'center', ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { placement?: 'center' | 'bottom' }) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { placement?: 'center' | 'bottom' | 'left' }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/50" />
@@ -18,6 +18,9 @@ function DialogContent({
           'fixed z-[70] border border-border bg-white shadow-xl',
           placement === 'bottom'
             ? 'inset-x-0 bottom-0 w-full'
+            // Sem as classes de centrar: anulá-las por CSS falha, porque o build elimina o `translate: none`.
+            : placement === 'left'
+            ? 'inset-y-0 left-0'
             : 'top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 p-6 animate-fade-in',
           className,
         )}

@@ -94,7 +94,7 @@ export default function BackofficeSidebar() {
     <div ref={headerRef} className="backoffice-mobile-header">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild><button type="button" className="backoffice-menu-trigger" aria-label="Abrir menu do backoffice" aria-expanded={open}><Menu size={20}/>Menu</button></DialogTrigger>
-        <DialogContent className="backoffice-mobile-drawer bg-white">
+        <DialogContent placement="left" className="backoffice-mobile-drawer bg-white">
           <DialogHeader className="sr-only"><DialogTitle>Menu do backoffice</DialogTitle><DialogDescription>Navegação entre as páginas do backoffice.</DialogDescription></DialogHeader>
           <nav className="backoffice-drawer-links" aria-label="Menu do backoffice">{navigation(true)}</nav>
         </DialogContent>
