@@ -182,7 +182,7 @@ export default function Book() {
  if(requestedService?.requiresContact)return <section className="mx-auto max-w-xl px-6 py-16"><h1 className="text-2xl font-semibold">{requestedService.name}</h1><p className="mt-4 text-neutral-500">Este tratamento requer contacto prévio com a clínica.</p><a className="mt-6 inline-flex bg-[#93714B] px-6 py-3 text-white" href={site.phoneHref}>Pedir informações</a></section>;
  return <div className="flex min-h-screen flex-col bg-zinc-50 pb-24 font-sans">
   <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 md:px-8 lg:px-12 xl:px-20">
-   <div className="mb-16 mt-8 text-center"><p className="mb-2 text-lg font-light text-black">SERVIÇO</p><h1 className="text-3xl font-semibold uppercase text-[#93714B] md:text-4xl">Marcação online</h1><p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-neutral-600 md:text-base">Escolha o tratamento, o dia e a hora que prefere e deixe os seus contactos. O Centro Clínico Juliana Gonçalves fica em Ponte, Guimarães.</p></div>
+   <div className="mb-16 mt-8 text-center"><p className="mb-2 text-lg font-light text-black">SERVIÇO</p><h1 className="text-3xl font-semibold uppercase text-[#93714B] md:text-4xl">Marcação online</h1></div>
    {catalogError&&<Notice>{catalogError}</Notice>}
    {loading&&<p role="status" className="flex items-center justify-center gap-3 py-12 text-neutral-500"><Loader2 className="animate-spin" size={20}/>A carregar serviços…</p>}
    {!loading&&!catalogError&&!services.length&&<p className="py-12 text-center text-neutral-500">Não existem serviços disponíveis neste momento.</p>}

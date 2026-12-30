@@ -53,10 +53,11 @@ export default function PageMetadata() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', page?.description ?? homeDescription);
 
     // O backoffice instalado no telemóvel mantém o ícone JG.
+    // /icons/backoffice-180.png mostra a gota de propósito: o Google guardou esse endereço como ícone do site.
     const backoffice = /^\/(painel|entrada|ativar-acesso)(\/|$)/.test(path);
     document
       .querySelector('link[rel="apple-touch-icon"]')
-      ?.setAttribute('href', backoffice ? '/icons/backoffice-180.png' : '/icons/favicon-180.png');
+      ?.setAttribute('href', backoffice ? '/icons/jg-180.png' : '/icons/favicon-180.png');
 
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!robots) {
