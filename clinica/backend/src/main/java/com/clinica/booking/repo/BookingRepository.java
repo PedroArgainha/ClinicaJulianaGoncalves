@@ -76,6 +76,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByStaffIdAndStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
             Long staffId, BookingStatus status, Instant from);
 
+    boolean existsByReminderDueAtLessThanEqual(Instant now);
+
+    List<Booking> findByReminderDueAtLessThanEqualOrderByStartsAtAsc(Instant now);
+
     @EntityGraph(attributePaths = {"treatment"})
     Optional<Booking> findWithRefsById(Long id);
 }

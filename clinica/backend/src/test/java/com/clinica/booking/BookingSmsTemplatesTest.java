@@ -18,11 +18,11 @@ class BookingSmsTemplatesTest {
         String change = BookingSmsTemplates.render(Type.CHANGE, date);
         String cancellation = BookingSmsTemplates.render(Type.CANCELLATION, date);
         assertEquals("Centro Clínico Juliana Gonçalves: A sua marcação está confirmada para 11 de nov de 2026 às 18h00. Obrigado pela preferência!", confirmation);
-        assertEquals("Centro Clínico Juliana Gonçalves: Relembramos a sua marcação amanhã, 11 de nov de 2026, às 18h00. Se não puder comparecer, contacte-nos.", reminder);
+        assertEquals("Centro Clínico Juliana Gonçalves: Relembramos a sua marcação de 11 de nov de 2026, às 18h00. Se não puder comparecer, contacte-nos.", reminder);
         assertEquals("Centro Clínico Juliana Gonçalves: A sua marcação foi alterada para 11 de nov de 2026 às 18h00. Para esclarecimentos, contacte-nos.", change);
         assertEquals("Centro Clínico Juliana Gonçalves: A sua marcação de 11 de nov de 2026 às 18h00 foi cancelada. Para uma nova marcação, contacte-nos.", cancellation);
         assertEquals(124, confirmation.length());
-        assertEquals(136, reminder.length());
+        assertEquals(131, reminder.length());
         assertEquals(130, change.length());
         assertEquals(131, cancellation.length());
     }

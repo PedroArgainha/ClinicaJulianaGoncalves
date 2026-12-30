@@ -33,7 +33,7 @@ public final class BookingSmsTemplates {
         return CLINIC + switch (type) {
             case CONFIRMATION -> "A sua marcação está confirmada para %s às %s. Obrigado pela preferência!"
                     .formatted(date, time);
-            case REMINDER -> "Relembramos a sua marcação amanhã, %s, às %s. Se não puder comparecer, contacte-nos."
+            case REMINDER -> "Relembramos a sua marcação de %s, às %s. Se não puder comparecer, contacte-nos."
                     .formatted(date, time);
             case CHANGE -> "A sua marcação foi alterada para %s às %s. Para esclarecimentos, contacte-nos."
                     .formatted(date, time);

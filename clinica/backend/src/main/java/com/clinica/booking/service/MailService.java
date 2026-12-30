@@ -61,6 +61,12 @@ public class MailService {
         notifyCustomer(event.info(), BookingEmailTemplates.Type.CANCELLATION);
     }
 
+    @Async
+    @TransactionalEventListener
+    public void onReminder(BookingEvents.Reminder event) {
+        notifyCustomer(event.info(), BookingEmailTemplates.Type.REMINDER);
+    }
+
     private void notifyCustomer(BookingEvents.Info info, BookingEmailTemplates.Type type) {
         if (info.customerEmail() != null && !info.customerEmail().isBlank()) {
             var email = templates.render(type, info);

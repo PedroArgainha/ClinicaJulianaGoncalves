@@ -9,6 +9,7 @@ import com.clinica.booking.repo.BookingRepository;
 import com.clinica.booking.repo.StaffRepository;
 import com.clinica.booking.repo.TreatmentRepository;
 import com.clinica.booking.web.ApiException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -28,6 +29,7 @@ public class BookingService {
     private final AppProperties props;
     private final ApplicationEventPublisher events;
     private final BookingPricingService pricing;
+    private final Clock clock;
 
     public BookingService(
             TreatmentRepository treatments,
@@ -35,7 +37,7 @@ public class BookingService {
             BookingRepository bookings,
             SlotService slots,
             AppProperties props,
-            ApplicationEventPublisher events, BookingPricingService pricing) {
+            ApplicationEventPublisher events, BookingPricingService pricing, Clock clock) {
         this.treatments = treatments;
         this.staff = staff;
         this.bookings = bookings;
@@ -43,6 +45,7 @@ public class BookingService {
         this.props = props;
         this.events = events;
         this.pricing = pricing;
+        this.clock = clock;
     }
 
     @Transactional
@@ -92,6 +95,7 @@ public class BookingService {
         booking.setCustomerEmail(email.isBlank()?null:email);
         booking.setCustomerPhone(phone.isBlank()?null:phone);
         booking.setReminderRequested(reminderRequested);
+        booking.scheduleReminder(clock.instant());
         booking.setNotes(notes==null||notes.isBlank()?null:notes.trim());
         quote.recordOn(booking);
         booking = bookings.save(booking);
@@ -151,9 +155,12 @@ public class BookingService {
             }
         }
         if(changedTreatment) pricing.quote(treatment,null,null).recordOn(booking);
+        boolean movedStart = !Objects.equals(booking.getStartsAt(), startsAt);
         booking.setTreatment(treatment);
         booking.setStartsAt(startsAt);
         booking.setEndsAt(startsAt.plus(Duration.ofMinutes(treatment.getDurationMinutes())));
+        // Só uma nova hora volta a agendar o lembrete; mudar o contacto não repete um que já saiu.
+        if (movedStart) booking.scheduleReminder(clock.instant());
         booking.setCustomerEmail(newEmail);
         booking.setCustomerPhone(newPhone);
         if (changedSchedule || changedContact) {
@@ -174,6 +181,7 @@ public class BookingService {
             return;
         }
         booking.setStatus(BookingStatus.CANCELLED);
+        booking.clearReminder();
         events.publishEvent(new BookingEvents.Cancelled(info(booking)));
     }
 
@@ -190,7 +198,7 @@ public class BookingService {
         }
     }
 
-    private static BookingEvents.Info info(Booking b) {
+    static BookingEvents.Info info(Booking b) {
         return new BookingEvents.Info(
                 b.getCustomerEmail(),
                 b.getCustomerPhone(),

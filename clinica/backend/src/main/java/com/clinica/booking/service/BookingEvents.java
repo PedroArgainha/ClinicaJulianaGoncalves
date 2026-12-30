@@ -18,4 +18,6 @@ public final class BookingEvents {
     public record Changed(Info info) {}
 
     public record Cancelled(Info info) {}
+
+    public record Reminder(Info info) {}
 }

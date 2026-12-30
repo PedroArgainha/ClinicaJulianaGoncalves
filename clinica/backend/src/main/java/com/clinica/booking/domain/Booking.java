@@ -58,6 +58,16 @@ public class Booking {
     public boolean isReminderRequested(){return reminderRequested;}
     public void setReminderRequested(boolean v){reminderRequested=v;}
 
+    /** Quando enviar o lembrete; null se não foi pedido, já saiu ou a marcação foi feita a menos de 24 horas. */
+    @Column(name = "reminder_due_at")
+    private Instant reminderDueAt;
+    public Instant getReminderDueAt(){return reminderDueAt;}
+    public void clearReminder(){reminderDueAt=null;}
+    public void scheduleReminder(Instant now) {
+        Instant due = startsAt.minus(java.time.Duration.ofHours(24));
+        reminderDueAt = reminderRequested && due.isAfter(now) ? due : null;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookingStatus status = BookingStatus.CONFIRMED;
