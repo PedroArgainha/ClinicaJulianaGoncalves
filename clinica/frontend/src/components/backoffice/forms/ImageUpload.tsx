@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Camera, ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 import { uploadImage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -16,12 +17,16 @@ export default function ImageUpload({ value, onChange, disabled = false, onBusyC
   const [busy,setBusy]=useState(false);
   const [drag,setDrag]=useState(false);
   const [error,setError]=useState('');
+  // O aviso junto à imagem pode ficar fora do ecrã em janelas com scroll.
+  function fail(message: string) {setError(message);toast.error('Não foi possível alterar a imagem',{description:message});}
   async function choose(file?: File) {
     if(!file || disabled || busy || !session) return;
-    if(!['image/png','image/jpeg','image/gif'].includes(file.type) || file.size>8*1024*1024) {setError('Escolha uma imagem PNG, JPG ou GIF até 8 MB.');return;}
+    // Alguns sistemas não indicam o tipo dos WebP: nesse caso conta a extensão. O servidor confirma o conteúdo.
+    const accepted=file.type?['image/png','image/jpeg','image/gif','image/webp'].includes(file.type):/\.(png|jpe?g|gif|webp)$/i.test(file.name);
+    if(!accepted || file.size>8*1024*1024) {fail('Escolha uma imagem PNG, JPG, GIF ou WebP até 8 MB.');return;}
     setBusy(true);onBusyChange?.(true);setError('');
     try {onChange(await uploadImage(session.token,file));}
-    catch(cause) {setError((cause as Error).message);if((cause as {status?:number}).status===401)endExpiredSession();}
+    catch(cause) {fail((cause as Error).message);if((cause as {status?:number}).status===401)endExpiredSession();}
     finally {setBusy(false);onBusyChange?.(false);}
   }
   return <div className="space-y-2">
@@ -36,9 +41,9 @@ export default function ImageUpload({ value, onChange, disabled = false, onBusyC
         onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);void choose(e.dataTransfer.files[0]);}}
         className={`flex min-h-[140px] w-full flex-col items-center justify-center gap-2 rounded-[10px] border-2 border-dashed bg-white p-6 text-center ${drag?'border-[#93714B]':'border-neutral-300 hover:border-[#93714B]'}`}>
         {busy?<Loader2 size={28} className="animate-spin text-[#93714B]"/>:<Upload size={28} className="text-neutral-300"/>}
-        <span className="text-xs text-neutral-600">{busy?'A carregar imagem…':'Clique para carregar ou arraste a imagem'}</span><span className="text-[10px] text-neutral-400">PNG, JPG ou GIF até 8 MB</span>
+        <span className="text-xs text-neutral-600">{busy?'A carregar imagem…':'Clique para carregar ou arraste a imagem'}</span><span className="text-[10px] text-neutral-400">PNG, JPG, GIF ou WebP até 8 MB</span>
       </button>}
-    <input ref={input} type="file" accept="image/png,image/jpeg,image/gif" aria-label={`Ficheiro de ${label.toLowerCase()}`} disabled={disabled||busy} className="hidden" onChange={e=>{void choose(e.target.files?.[0]);e.target.value='';}}/>
+    <input ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp,.webp" aria-label={`Ficheiro de ${label.toLowerCase()}`} disabled={disabled||busy} className="hidden" onChange={e=>{void choose(e.target.files?.[0]);e.target.value='';}}/>
     {value && busy && <p role="status" className="text-xs text-[#88776A]">A carregar imagem…</p>}
     {!disabled && <details className="text-xs text-[#88776A]"><summary className="cursor-pointer">Usar uma imagem existente</summary><input className="mt-2 w-full border border-neutral-200 bg-white p-2 text-sm text-[#302820]" aria-label={`Endereço da ${label.toLowerCase()}`} value={value} disabled={busy} onChange={e=>onChange(e.target.value)} placeholder="Endereço da imagem"/></details>}
     {error && <p role="alert" className="text-xs text-[#795A37]">{error}</p>}

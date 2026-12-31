@@ -28,21 +28,20 @@ public class SlotService {
     }
 
     public List<Slot> freeSlots(Treatment treatment, LocalDate date) {
-        return freeSlots(treatment, date, null);
+        return free(slotAvailability(treatment,date));
     }
 
-    /** Ao editar uma reserva, a própria reserva não deve ocupar a sua vaga. */
-    public List<Slot> freeSlots(Treatment treatment, LocalDate date, Long excludeBookingId) {
-        return slotAvailability(treatment,date,excludeBookingId).stream().filter(SlotAvailability::available)
-                .map(s->new Slot(s.startsAt(),s.label())).toList();
+    /** Vagas para a equipa: inclui a pausa de almoço. Ao editar, a própria reserva não ocupa a sua vaga. */
+    public List<Slot> teamSlots(Treatment treatment, LocalDate date, Long excludeBookingId) {
+        return free(slotAvailability(treatment,date,excludeBookingId,true,new HashMap<>()));
+    }
+
+    private static List<Slot> free(List<SlotAvailability> slots) {
+        return slots.stream().filter(SlotAvailability::available).map(s->new Slot(s.startsAt(),s.label())).toList();
     }
 
     public List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date) {
-        return slotAvailability(treatment,date,null);
-    }
-
-    private List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date, Long excludeBookingId) {
-        return slotAvailability(treatment,date,excludeBookingId,new HashMap<>());
+        return slotAvailability(treatment,date,null,false,new HashMap<>());
     }
 
     /** Cache local ao cálculo: nunca reutiliza disponibilidade entre pedidos. */
@@ -51,10 +50,10 @@ public class SlotService {
         return cache.computeIfAbsent(key,k->availability.findByStaffIdAndDayOfWeek(k.id(),k.day()));
     }
 
-    private List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date, Long excludeBookingId,
+    private List<SlotAvailability> slotAvailability(Treatment treatment, LocalDate date, Long excludeBookingId, boolean team,
             Map<StaffDay,List<Availability>> staffWindows) {
         if(!treatment.isOnlineBookable())return List.of();
-        List<ClinicScheduleService.TimeWindow> clinicWindows = clinicSchedule.effectiveWindows(date);
+        List<ClinicScheduleService.TimeWindow> clinicWindows = team ? clinicSchedule.effectiveWindows(date) : clinicSchedule.customerWindows(date);
         if (clinicWindows.isEmpty()) return List.of();
         List<StaffAbsence> absent=absences.findByDate(date);
         ZoneId zone=props.zone();
@@ -64,6 +63,8 @@ public class SlotService {
         List<Task> occupied=new ArrayList<>();
         for(Booking b:busy) {
             if (excludeBookingId != null && excludeBookingId.equals(b.getId())) continue;
+            // Um serviço sem equipa só colide com ele próprio e não tira vagas aos restantes.
+            if (treatment.isWithoutStaff() ? !b.getTreatment().getId().equals(treatment.getId()) : b.getTreatment().isWithoutStaff()) continue;
             occupied.add(new Task(b.getStartsAt(),b.getEndsAt(),ids(b.getTreatment())));
         }
         int duration=treatment.getDurationMinutes();
@@ -71,9 +72,11 @@ public class SlotService {
         Instant earliest=Instant.now().plus(Duration.ofHours(props.minNoticeHours()));
         TreeMap<Instant,SlotAvailability> slots=new TreeMap<>();
         Set<Long> qualified=ids(treatment);
-        for(Staff person:treatment.getQualifiedStaff()){
-            if(!person.isActive())continue;
-            for(Availability w:staffWindows(staffWindows,person.getId(),date)){
+        List<List<Availability>> schedules=new ArrayList<>();
+        if(treatment.isWithoutStaff())schedules.add(List.of(new Availability(null,date.getDayOfWeek().getValue(),LocalTime.MIN,LocalTime.of(23,59))));
+        else for(Staff person:treatment.getQualifiedStaff())if(person.isActive())schedules.add(staffWindows(staffWindows,person.getId(),date));
+        for(List<Availability> schedule:schedules){
+            for(Availability w:schedule){
                 for (ClinicScheduleService.TimeWindow clinicWindow : clinicWindows) {
                     int from=Math.max(minutes(w.getStartTime()), minutes(LocalTime.parse(clinicWindow.start())));
                     int to=Math.min(minutes(w.getEndTime()), minutes(LocalTime.parse(clinicWindow.end())));
@@ -83,7 +86,9 @@ public class SlotService {
                         if(slots.containsKey(begins))continue;
                         boolean tooEarly=begins.isBefore(earliest);
                         Task candidate=new Task(begins,ends,qualified);
-                        boolean available=!tooEarly && canSchedule(date,occupied,candidate,staffWindows,absent);
+                        boolean available=!tooEarly && (treatment.isWithoutStaff()
+                                ? occupied.stream().noneMatch(x->x.from.isBefore(ends)&&x.to.isAfter(begins))
+                                : canSchedule(date,occupied,candidate,staffWindows,absent));
                         slots.put(begins,new SlotAvailability(begins,local.toLocalTime().toString(),available,
                                 available?null:tooEarly?"UNAVAILABLE":"BUSY"));
                     }
@@ -133,7 +138,7 @@ public class SlotService {
     /** Verifica a capacidade de todas as reservas existentes, sem lhes atribuir profissionais. */
     public boolean confirmedBookingsFit(LocalDate date) {
         var busy=bookings.findGlobalOverlapping(BookingStatus.CONFIRMED,date.atStartOfDay(props.zone()).toInstant(),date.plusDays(1).atStartOfDay(props.zone()).toInstant());
-        var tasks=busy.stream().map(b->new Task(b.getStartsAt(),b.getEndsAt(),ids(b.getTreatment()))).toList();
+        var tasks=busy.stream().filter(b->!b.getTreatment().isWithoutStaff()).map(b->new Task(b.getStartsAt(),b.getEndsAt(),ids(b.getTreatment()))).toList();
         var absent=absences.findByDate(date);
         Map<StaffDay,List<Availability>> cache=new HashMap<>();
         for(Task task:tasks) {
@@ -163,7 +168,7 @@ public class SlotService {
         Map<StaffDay,List<Availability>> staffWindows=new HashMap<>();
         for(int i=0;i<n;i++){
             LocalDate d=from.plusDays(i);
-            int count=(int)slotAvailability(treatment,d,null,staffWindows).stream().filter(SlotAvailability::available).count();
+            int count=(int)slotAvailability(treatment,d,null,false,staffWindows).stream().filter(SlotAvailability::available).count();
             result.add(new Day(d,count));
         }
         return result;

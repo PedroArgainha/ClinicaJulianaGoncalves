@@ -5,6 +5,8 @@ import {getBookingOverview,type BookingOverview,type StaffBooking} from '@/lib/a
 import {timeOf,todayISO,minutes} from '@/lib/format';
 import {useAuth} from '@/lib/auth';
 import BookingFormDialog from '@/components/backoffice/BookingFormDialog';
+import BookingNotifications from '@/components/backoffice/BookingNotifications';
+import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/backoffice/ui/dialog';
 
 const zone='Europe/Lisbon';
 const datePart=(value:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('pt-PT',{timeZone:zone,...options}).format(new Date(value));
@@ -16,6 +18,7 @@ export default function OverviewPanel(){
  const {session,endExpiredSession}=useAuth();
  const [data,setData]=useState<BookingOverview|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
  const [form,setForm]=useState<{mode:'new'|'edit';booking?:StaffBooking}|null>(null);
+ const [notificationsOpen,setNotificationsOpen]=useState(false);
  useEffect(()=>{
   if(!session)return;
   let active=true,inFlight=false;
@@ -52,7 +55,7 @@ export default function OverviewPanel(){
     </article>;
    })}
   </div>
-  <div className="overview-quick-actions"><button type="button" className="clinic-btn clinic-btn-primary" onClick={()=>setForm({mode:'new'})}><Plus size={16}/>Nova marcação</button><Link className="clinic-btn" to="/painel/agenda"><CalendarDays size={16}/>Abrir agenda</Link></div>
+  <div className="overview-quick-actions"><button type="button" className="clinic-btn clinic-btn-primary" onClick={()=>setForm({mode:'new'})}><Plus size={16}/>Nova marcação</button><Link className="clinic-btn" to="/painel/agenda"><CalendarDays size={16}/>Abrir agenda</Link><button type="button" className="clinic-btn" onClick={()=>setNotificationsOpen(true)}><Bell size={16}/>Receber notificações</button></div>
   <div className="overview-detail-grid">
    <section className="overview-detail-panel" aria-labelledby="overview-upcoming-title">
     <header className="overview-panel-header"><div><h2 id="overview-upcoming-title">Próximas marcações</h2><p>Os próximos atendimentos agendados</p></div><Link className="overview-text-link" to="/painel/reservas">Ver todas<ArrowUpRight size={13} aria-hidden="true"/></Link></header>
@@ -67,6 +70,12 @@ export default function OverviewPanel(){
     <Link className="overview-activity-footer overview-text-link" to="/painel/reservas">Consultar marcações<ArrowUpRight size={13} aria-hidden="true"/></Link>
    </section>
   </div>
+  <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto border-[#E6D9CA] bg-white">
+      <DialogHeader><DialogTitle>Receber notificações</DialogTitle><DialogDescription>Ative os avisos de novas marcações neste dispositivo.</DialogDescription></DialogHeader>
+      <BookingNotifications/>
+    </DialogContent>
+  </Dialog>
   {form&&<BookingFormDialog key={form.booking?.id??'new'} mode={form.mode} booking={form.booking} initialDate={form.booking?bookingDay(form.booking.startsAt):todayISO()} onClose={()=>setForm(null)} onSaved={()=>setForm(null)}/>}
  </div>;
 }

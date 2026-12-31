@@ -18,6 +18,8 @@ export type Service = {
   navigationCategory?: string | null;
   subcategory?: string | null;
   requiresContact?: boolean;
+  /** Não ocupa a equipa: basta a clínica estar aberta. */
+  withoutStaff?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -102,6 +104,8 @@ export type NewTreatment = {
   navigationCategory?: string | null;
   subcategory?: string | null;
   requiresContact?: boolean;
+  /** Não ocupa a equipa: basta a clínica estar aberta. */
+  withoutStaff?: boolean;
   name: string;
   description: string;
   durationMinutes: number;
@@ -217,6 +221,9 @@ export const resetClinicOverride = (token: string, date: string) =>
 export const getStaff = (token: string) => request<StaffMember[]>('/owner/staff', { token });
 export const addStaff = (token: string, body: { name: string; email: string }) =>
   request<StaffMember>('/owner/staff', { method: 'POST', body, token });
+export const getWeeklyHours = (id: number) => request<Window[]>(`/owner/schedule/people/${id}/hours`);
+export const saveWeeklyHours = (id: number, windows: Window[]) =>
+  request<void>(`/owner/schedule/people/${id}/hours`, { method: 'PUT', body: windows });
 export type StaffUpdate = { name?: string; email?: string; active?: boolean };
 export const updateStaff = (token: string, id: number, body: StaffUpdate) =>
   request<StaffMember>(`/owner/staff/${id}`, { method: 'PATCH', body, token });
@@ -227,6 +234,8 @@ export const updateTreatment = (token: string, id: number, body: NewTreatment) =
   request<Service>(`/owner/treatments/${id}`, {method:'PUT', body, token});
 export const setTreatmentActive = (token: string, id: number, active: boolean) =>
   request<Service>(`/owner/treatments/${id}`, { method: 'PATCH', body: { active }, token });
+export const removeTreatment = (token: string, id: number) =>
+  request<void>(`/owner/treatments/${id}`, { method: 'DELETE', token });
 
 // Campanhas referenciam os serviços existentes, sem alterar preços ou disponibilidade.
 export type CampaignOffer = Pick<Service, 'name' | 'description' | 'imageUrl' | 'priceCents' | 'durationMinutes' | 'active'> & {
@@ -242,16 +251,26 @@ export const createCampaign = (token: string, payload: CampaignInput) => request
 export const updateCampaign = (token: string, id: number, payload: CampaignInput) => request<Campaign>(`/owner/campaigns/${id}`, {token, method:'PUT', body:payload});
 export const setCampaignActive = (token: string, id: number, active: boolean) => request<Campaign>(`/owner/campaigns/${id}`, {token, method:'PATCH', body:{active}});
 export const deleteCampaign = (token: string, id: number) => request<void>(`/owner/campaigns/${id}`, {token, method:'DELETE'});
-export async function uploadImage(token: string, file: File): Promise<string> {
+export async function uploadImage(token: string, file: File, csrfRetried = false): Promise<string> {
   const form = new FormData(); form.append('file', file);
   let response: Response;
   try { response = await fetch('/api/owner/images', {method:'POST', credentials:'same-origin',headers:{'X-XSRF-TOKEN':await csrfToken()}, body:form}); }
   catch { throw new ApiError(0, 'Não foi possível carregar a imagem. Verifique a ligação e tente novamente.'); }
   const data = await response.json().catch(() => null);
+  if (response.status === 403 && data?.code === 'CSRF_INVALID' && !csrfRetried) { csrfPromise = null; return uploadImage(token, file, true); }
+  if (response.status === 413) throw new ApiError(413, 'A imagem não pode ultrapassar 8 MB.');
   if (!response.ok) throw new ApiError(response.status, data?.message || 'Não foi possível guardar a imagem.');
   if (!data?.url) throw new ApiError(0, 'Não foi possível confirmar o carregamento da imagem.');
   return data.url;
 }
+
+// Reserva criada pela equipa: não passa pelo limite de reservas do site público.
+export const createStaffBooking = (token: string, payload: BookingRequest) =>
+  request<void>('/staff/me/bookings', { method: 'POST', token, body: payload });
+
+// Vagas para a equipa: inclui a pausa de almoço, que o site não oferece aos clientes.
+export const getTeamSlots = (id: number, date: string, bookingId?: number) =>
+  request<Slot[]>(`/staff/me/services/${id}/slots?date=${date}${bookingId ? `&bookingId=${bookingId}` : ''}`);
 
 // Editar reserva: a API valida disponibilidade e preserva o ID da marcação.
 export const editBooking = (token: string, id: number, payload: BookingRequest) =>

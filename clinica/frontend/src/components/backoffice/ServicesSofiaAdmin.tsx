@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import BackofficeTable, { type Column } from '@/components/backoffice/BackofficeTable';
-import { addTreatment, getAllTreatments, getCategories, getStaff, setTreatmentActive, updateTreatment,
+import { addTreatment, getAllTreatments, getCategories, getStaff, removeTreatment, setTreatmentActive, updateTreatment,
   type Category, type Service, type StaffMember, type NewTreatment } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCatalog } from '@/lib/catalog';
@@ -42,13 +42,18 @@ export default function ServicesSofiaAdmin() {
     await reload();
     reloadCatalog();
   }
-  async function deactivate(id: string) {
-    await setTreatmentActive(token, Number(id), false);
+  async function setActive(id: string, active: boolean) {
+    await setTreatmentActive(token, Number(id), active);
+    await reload();
+    reloadCatalog();
+  }
+  async function remove(id: string) {
+    await removeTreatment(token, Number(id));
     await reload();
     reloadCatalog();
   }
   if (loading && !services.length) return <div className="flex items-center justify-center h-64 gap-3"><Loader2 className="animate-spin text-[#93714B]"/>A carregar serviços...</div>;
   if (error && !services.length) return <div className="p-6">{error}<button className="ml-4 underline" onClick={()=>void reload()}>Tentar novamente</button></div>;
   return <div className="clinica-services-sofia"><BackofficeTable title="Serviços" type="serviços" columns={columns}
-    data={rows} categories={categories} staff={staff} searchPlaceholder="Pesquisar serviços..." onSave={save} onDelete={deactivate}/></div>;
+    data={rows} categories={categories} staff={staff} searchPlaceholder="Pesquisar serviços..." onSave={save} onDelete={id=>setActive(id,false)} onReactivate={id=>setActive(id,true)} onRemove={remove}/></div>;
 }

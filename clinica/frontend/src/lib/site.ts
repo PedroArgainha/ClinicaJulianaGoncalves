@@ -22,9 +22,10 @@ export const site = {
     {
       id: 'guimaraes',
       city: 'Guimarães',
-      line1: 'Rua S. João Batista, nº 721',
+      line1: 'Rua S. João Batista, nº 761',
       line2: '4805-319 Ponte-Guimarães',
-      mapQuery: 'Rua S. João Batista 721, 4805-319 Guimarães, Portugal',
+      // Coordenadas: pela morada, o Google leva para ruas com o mesmo nome em Sande e Brito.
+      mapQuery: '41.479833,-8.339278',
     },
   ] satisfies Location[],
   images: {

@@ -8,6 +8,7 @@ export type ServiceFormValues = {
   navigationCategory: string|null;
   subcategory: string|null;
   requiresContact: boolean;
+  withoutStaff: boolean;
   name: string;
   description: string;
   durationMinutes: number;
@@ -50,12 +51,14 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
   const [navigationCategory,setNavigationCategory]=useState(initialData?.navigationCategory??'');
   const [subcategory,setSubcategory]=useState(initialData?.subcategory??'');
   const [requiresContact,setRequiresContact]=useState(initialData?.requiresContact??false);
+  const [withoutStaff,setWithoutStaff]=useState(initialData?.withoutStaff??false);
   const [imageUploading, setImageUploading] = useState(false);
 
   const values: ServiceFormValues = {
     navigationCategory:navigationCategory||null,
     subcategory:subcategory||null,
     requiresContact,
+    withoutStaff,
     name: name.trim(),
     description: description.trim(),
     durationMinutes: Number(durationMinutes),
@@ -76,7 +79,7 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
       ) {
         throw new Error('Preencha nome, categoria ou área no site, duração (15–480 min) e preço válido.');
       }
-      if (staffIds.length === 0) {
+      if (!withoutStaff && staffIds.length === 0) {
         throw new Error('Selecione pelo menos uma colaboradora habilitada.');
       }
       return values;
@@ -87,7 +90,7 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
     onChange?.(values);
     // Conservar o contrato onChange existente; a função recebida deve ser estável.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, description, durationMinutes, price, categoryId, staffIds, imageUrl, navigationCategory, subcategory, requiresContact]);
+  }, [name, description, durationMinutes, price, categoryId, staffIds, imageUrl, navigationCategory, subcategory, requiresContact, withoutStaff]);
 
   return (
     <div className="space-y-6 pb-6">
@@ -139,7 +142,9 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
       {(navigationCategory==='estetica-avancada'||(!navigationCategory&&categories.find(c=>c.id===Number(categoryId))?.name==='Estética Avançada'))&&<div className="space-y-2"><label className={labelClass} htmlFor="service-subcategory">Grupo</label><select id="service-subcategory" className={inputClass} value={subcategory} onChange={e=>setSubcategory(e.target.value)} disabled={isReadOnly}><option value="">Sem grupo definido</option><option value="corpo">Tratamentos de corpo</option><option value="rosto">Tratamentos de rosto</option></select></div>}
       <label className="flex items-start gap-3 text-sm text-neutral-600"><input type="checkbox" className="mt-1 accent-[#93714B]" checked={requiresContact} disabled={isReadOnly} onChange={e=>setRequiresContact(e.target.checked)}/><span>Requer contacto prévio<span className="mt-1 block text-xs text-neutral-500">Apresentar “Pedir informações” e impedir a reserva online.</span></span></label>
 
-      <fieldset className="space-y-3 border border-neutral-200 p-3">
+      <label className="flex items-start gap-3 text-sm text-neutral-600"><input type="checkbox" className="mt-1 accent-[#93714B]" checked={withoutStaff} disabled={isReadOnly} onChange={e=>setWithoutStaff(e.target.checked)}/><span>Não ocupa as colaboradoras<span className="mt-1 block text-xs text-neutral-500">Pode ser marcado sempre que a clínica está aberta, mesmo com as colaboradoras ocupadas. Uma marcação de cada vez.</span></span></label>
+
+      {!withoutStaff && <fieldset className="space-y-3 border border-neutral-200 p-3">
         <legend className={`${labelClass} px-1`}>Colaboradoras habilitadas</legend>
         {providers.filter(member => activeProviders.includes(member) || initiallyAssigned.includes(member.id)).map(member => <label key={member.id} className="flex items-center gap-3 text-sm text-[#302820]">
           <input type="checkbox" className="h-4 w-4 accent-[#93714B]" checked={staffIds.includes(member.id)} disabled={isReadOnly}
@@ -149,7 +154,7 @@ const ServiceForm = forwardRef<{ submit: () => Promise<ServiceFormValues> }, Pro
         {!activeProviders.length && <p className="text-xs text-[#88776A]">Não existem prestadoras com acesso ativo.</p>}
         {!staffIds.length && !isReadOnly && <p className="text-xs text-[#795A37]">Selecione quem pode realizar este serviço.</p>}
         {providers.some(member => staffIds.includes(member.id) && !activeProviders.includes(member)) && <p className="text-xs text-[#88776A]">Só prestadoras com acesso ativo disponibilizam vagas.</p>}
-      </fieldset>
+      </fieldset>}
 
       <div className="space-y-3">
         <label className={labelClass}>

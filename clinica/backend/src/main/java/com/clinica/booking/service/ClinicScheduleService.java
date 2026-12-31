@@ -32,6 +32,9 @@ public class ClinicScheduleService {
     public record DailyOverride(LocalDate date, List<TimeWindow> windows) {}
     public record EffectiveDay(LocalDate date, List<TimeWindow> windows, boolean overridden) {}
 
+    private static final LocalTime LUNCH_START = LocalTime.of(13, 0);
+    private static final LocalTime LUNCH_END = LocalTime.of(14, 30);
+
     private final ClinicScheduleOverrideRepository overrides;
     private final BookingRepository bookings;
     private final StaffRepository staff;
@@ -77,6 +80,24 @@ public class ClinicScheduleService {
         return overrides.findById(date)
                 .map(value -> toWindows(value.getWindows()))
                 .orElseGet(() -> defaultWindows(date));
+    }
+
+    /** Horas que os clientes podem marcar: retira a pausa de almoço, que só a equipa pode ocupar. Ao domingo não há pausa. */
+    @Transactional(readOnly = true)
+    public List<TimeWindow> customerWindows(LocalDate date) {
+        List<TimeWindow> open = effectiveWindows(date);
+        if (date.getDayOfWeek() == DayOfWeek.SUNDAY) return open;
+        List<TimeWindow> result = new ArrayList<>();
+        for (TimeWindow window : open) {
+            LocalTime start = LocalTime.parse(window.start()), end = LocalTime.parse(window.end());
+            if (!start.isBefore(LUNCH_END) || !end.isAfter(LUNCH_START)) {
+                result.add(window);
+                continue;
+            }
+            if (start.isBefore(LUNCH_START)) result.add(new TimeWindow(window.start(), LUNCH_START.toString()));
+            if (end.isAfter(LUNCH_END)) result.add(new TimeWindow(LUNCH_END.toString(), window.end()));
+        }
+        return result;
     }
 
     @Transactional
@@ -147,7 +168,8 @@ public class ClinicScheduleService {
     }
 
     static List<TimeWindow> regularWindows(DayOfWeek day) {
-        if (day == DayOfWeek.SUNDAY) return List.of();
+        if (day == DayOfWeek.MONDAY) return List.of();
+        if (day == DayOfWeek.SUNDAY) return List.of(new TimeWindow("09:00", "16:00"));
         if (day == DayOfWeek.SATURDAY) return List.of(new TimeWindow("09:00", "18:00"));
         return List.of(new TimeWindow("10:00", "20:00"));
     }

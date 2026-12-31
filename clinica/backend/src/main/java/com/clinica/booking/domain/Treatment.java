@@ -38,8 +38,20 @@ public class Treatment {
     @Column(nullable = false)
     private boolean active = true;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "staff_id", nullable = false)
+    /** Eliminado pela clínica: some das listas, mas a linha fica para o histórico das marcações. */
+    @Column(nullable = false)
+    private boolean removed;
+    public boolean isRemoved() { return removed; }
+    public void remove() { removed = true; active = false; }
+
+    /** Não ocupa a equipa: basta a clínica estar aberta. Aceita uma marcação de cada vez deste serviço. */
+    @Column(name = "without_staff", nullable = false)
+    private boolean withoutStaff;
+    public boolean isWithoutStaff() { return withoutStaff; }
+    public void setWithoutStaff(boolean value) { withoutStaff = value; }
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "staff_id")
     private Staff staff;
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -75,7 +87,7 @@ public class Treatment {
     public void setRequiresContact(boolean value){requiresContact=value;}
     public String getCatalogKey(){return catalogKey;}
     public void setCatalogKey(String value){catalogKey=value;}
-    public boolean isOnlineBookable(){return active&&!requiresContact&&durationMinutes>=15&&durationMinutes<=480&&qualifiedStaff.stream().anyMatch(Staff::isActive);}
+    public boolean isOnlineBookable(){return active&&!requiresContact&&durationMinutes>=15&&durationMinutes<=480&&(withoutStaff||qualifiedStaff.stream().anyMatch(Staff::isActive));}
 
     public Long getId() { return id; }
     public String getName() { return name; }

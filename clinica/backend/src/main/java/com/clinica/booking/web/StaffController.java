@@ -8,7 +8,9 @@ import com.clinica.booking.domain.Staff;
 import com.clinica.booking.repo.AvailabilityRepository;
 import com.clinica.booking.repo.BookingRepository;
 import com.clinica.booking.repo.StaffRepository;
+import com.clinica.booking.repo.TreatmentRepository;
 import com.clinica.booking.service.BookingService;
+import com.clinica.booking.service.SlotService;
 import com.clinica.booking.service.StaffService;
 import com.clinica.booking.service.ClinicScheduleService;
 import jakarta.validation.Valid;
@@ -71,6 +73,8 @@ public class StaffController {
     private final AppProperties props;
     private final ClinicScheduleService clinicSchedule;
     private final Clock clock;
+    private final SlotService slots;
+    private final TreatmentRepository treatments;
 
     public StaffController(
             StaffRepository staff,
@@ -79,7 +83,7 @@ public class StaffController {
             BookingService bookingService,
             StaffService staffService,
             AppProperties props,
-            ClinicScheduleService clinicSchedule, Clock clock) {
+            ClinicScheduleService clinicSchedule, Clock clock, SlotService slots, TreatmentRepository treatments) {
         this.staff = staff;
         this.bookings = bookings;
         this.availability = availability;
@@ -88,6 +92,8 @@ public class StaffController {
         this.props = props;
         this.clinicSchedule = clinicSchedule;
         this.clock = clock;
+        this.slots = slots;
+        this.treatments = treatments;
     }
 
     @GetMapping
@@ -196,6 +202,24 @@ public class StaffController {
                 bookings.countStartsInRange(BookingStatus.CONFIRMED, previousDayFrom, dayFrom),
                 bookings.countStartsInRange(BookingStatus.CONFIRMED, previousWeekFrom, weekFrom),
                 bookings.countCreatedInRange(BookingStatus.CONFIRMED, previousDayFrom, dayFrom));
+    }
+
+    /** Marcação criada pela equipa no backoffice: mesmas validações do site, sem o limite de reservas públicas nem a pausa de almoço. */
+    @PostMapping("/bookings")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void createBooking(@Valid @RequestBody PublicController.BookingRequest req) {
+        bookingService.book(req.treatmentId(), req.startsAt(), req.customerName(), req.customerEmail(), req.customerPhone(),
+                req.reminderRequested(), req.campaignOfferId(), req.expectedPriceCents(), req.notes(), true);
+    }
+
+    /** Vagas para a equipa: as do site mais a pausa de almoço. Ao editar, bookingId liberta a hora da própria reserva. */
+    @GetMapping("/services/{id}/slots")
+    @Transactional(readOnly = true)
+    public List<SlotService.Slot> teamSlots(@PathVariable Long id, @RequestParam LocalDate date,
+            @RequestParam(required = false) Long bookingId) {
+        var treatment = treatments.findWithStaffById(id).filter(t -> t.isOnlineBookable())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
+        return slots.teamSlots(treatment, date, bookingId);
     }
 
     @PostMapping("/bookings/{bookingId}/cancel")

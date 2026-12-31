@@ -62,6 +62,13 @@ public class BookingService {
     @Transactional
     public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone,
             boolean reminderRequested, Long campaignOfferId, Integer expectedPriceCents, String notes) {
+        return book(treatmentId,startsAt,customerName,customerEmail,customerPhone,reminderRequested,campaignOfferId,expectedPriceCents,notes,false);
+    }
+
+    /** {@code team}: marcação feita no backoffice, que pode ocupar a pausa de almoço. */
+    @Transactional
+    public Booking book(Long treatmentId, Instant startsAt, String customerName, String customerEmail, String customerPhone,
+            boolean reminderRequested, Long campaignOfferId, Integer expectedPriceCents, String notes, boolean team) {
         if(notes!=null && notes.length()>2000)throw new ApiException(HttpStatus.BAD_REQUEST,"As notas podem ter até 2000 caracteres.");
         String email = customerEmail == null ? "" : customerEmail.trim();
         String phone = customerPhone == null ? "" : customerPhone.trim();
@@ -80,7 +87,7 @@ public class BookingService {
         if(expectedPriceCents!=null && expectedPriceCents!=quote.priceCents()) {
             throw new ApiException(HttpStatus.CONFLICT,"O preço foi atualizado. Confirme o novo valor antes de reservar.");
         }
-        boolean available = slots.freeSlots(treatment, date).stream()
+        boolean available = (team ? slots.teamSlots(treatment, date, null) : slots.freeSlots(treatment, date)).stream()
                 .anyMatch(s -> s.startsAt().equals(startsAt));
         if (!available) {
             throw new ApiException(HttpStatus.CONFLICT, "Este horário já não está disponível. Escolha outro, por favor.");
@@ -148,7 +155,7 @@ public class BookingService {
                 || !Objects.equals(booking.getCustomerPhone(), newPhone);
         if (changedSchedule) {
             LocalDate date = startsAt.atZone(props.zone()).toLocalDate();
-            boolean available = slots.freeSlots(treatment, date, bookingId).stream()
+            boolean available = slots.teamSlots(treatment, date, bookingId).stream()
                     .anyMatch(s -> s.startsAt().equals(startsAt));
             if (!available) {
                 throw new ApiException(HttpStatus.CONFLICT, "O horário selecionado não está disponível.");

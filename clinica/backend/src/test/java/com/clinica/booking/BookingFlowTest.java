@@ -55,7 +55,7 @@ class BookingFlowTest {
         assertTrue(shiatsu != null, "serviço de exemplo existe");
         long id = shiatsu.get("id").asLong();
 
-        LocalDate monday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(1);
+        LocalDate monday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY)).plusWeeks(1);
         JsonNode slots = body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date", monday.toString()))
                 .andExpect(status().isOk()));
         assertTrue(slots.size() > 0, "há horários livres");
@@ -157,7 +157,7 @@ class BookingFlowTest {
           .cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken)).contentType(MediaType.APPLICATION_JSON).content(create))
           .andExpect(status().isCreated()));
         long id=service.get("id").asLong();
-        LocalDate date=LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(4);
+        LocalDate date=LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY)).plusWeeks(4);
         JsonNode slots=body(mvc.perform(get("/api/services/%d/slots".formatted(id)).param("date",date.toString()))
           .andExpect(status().isOk()));
         assertTrue(slots.size()>0);
@@ -188,7 +188,7 @@ class BookingFlowTest {
           JsonNode created=body(mvc.perform(post("/api/owner/treatments").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",ownerToken)).contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isCreated()));
           ids[i]=created.get("id").asLong();
         }
-        LocalDate day=LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(8);
+        LocalDate day=LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY)).plusWeeks(8);
         JsonNode slots=body(mvc.perform(get("/api/services/%d/slots".formatted(ids[0])).param("date",day.toString())).andExpect(status().isOk()));
         assertTrue(slots.size()>0);
         String time=slots.get(0).get("startsAt").asText();

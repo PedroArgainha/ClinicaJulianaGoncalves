@@ -5,8 +5,10 @@ import com.clinica.booking.domain.Role;
 import com.clinica.booking.domain.Staff;
 import com.clinica.booking.repo.AvailabilityRepository;
 import com.clinica.booking.repo.StaffRepository;
+import com.clinica.booking.repo.BookingRepository;
+import com.clinica.booking.config.AppProperties;
+import com.clinica.booking.domain.BookingStatus;
 import com.clinica.booking.web.ApiException;
-import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,9 +23,16 @@ public class StaffService {
     private final StaffRepository staff;
     private final AvailabilityRepository availability;
     private final PasswordEncoder encoder;
+    private final BookingRepository bookings;
+    private final SlotService slots;
+    private final AppProperties props;
     private final com.clinica.booking.security.EmailAuthService auth;
 
-    public StaffService(StaffRepository staff, AvailabilityRepository availability, PasswordEncoder encoder, com.clinica.booking.security.EmailAuthService auth) {
+    public StaffService(StaffRepository staff, AvailabilityRepository availability, PasswordEncoder encoder, com.clinica.booking.security.EmailAuthService auth,
+            BookingRepository bookings, SlotService slots, AppProperties props) {
+        this.bookings = bookings;
+        this.slots = slots;
+        this.props = props;
         this.staff = staff;
         this.availability = availability;
         this.encoder = encoder;
@@ -44,15 +53,55 @@ public class StaffService {
         s.setRole(role);
         s = staff.save(s);
 
-        List<Availability> defaults = new ArrayList<>();
-        for (DayOfWeek day : DayOfWeek.values()) {
-            for (var window : ClinicScheduleService.regularWindows(day)) {
-                defaults.add(new Availability(s, day.getValue(),
-                        LocalTime.parse(window.start()), LocalTime.parse(window.end())));
-            }
-        }
-        availability.saveAll(defaults);
+        availability.saveAll(defaultHours(s));
         return s;
+    }
+
+    /** Segunda fica pronta para aberturas excecionais (a clínica está fechada); ao domingo só trabalha quem for indicado. */
+    private static List<Availability> defaultHours(Staff s) {
+        List<Availability> hours = new ArrayList<>();
+        for (int day = 1; day <= 5; day++) hours.add(new Availability(s, day, LocalTime.of(10, 0), LocalTime.of(20, 0)));
+        hours.add(new Availability(s, 6, LocalTime.of(9, 0), LocalTime.of(18, 0)));
+        return hours;
+    }
+
+    public record WeeklyWindow(int dayOfWeek, String start, String end) {}
+
+    @Transactional(readOnly = true)
+    public List<WeeklyWindow> weeklyHours(Long id) {
+        collaborator(id);
+        return availability.findByStaffIdOrderByDayOfWeekAscStartTimeAsc(id).stream()
+                .map(a -> new WeeklyWindow(a.getDayOfWeek(), a.getStartTime().toString(), a.getEndTime().toString())).toList();
+    }
+
+    @Transactional
+    public void saveWeeklyHours(Long id, List<WeeklyWindow> windows) {
+        staff.lockAllForBooking();
+        Staff member = collaborator(id);
+        List<Availability> hours = new ArrayList<>();
+        for (WeeklyWindow w : windows) {
+            LocalTime start, end;
+            try { start = LocalTime.parse(w.start()); end = LocalTime.parse(w.end()); }
+            catch (RuntimeException e) { throw new ApiException(HttpStatus.BAD_REQUEST, "Indique horas válidas."); }
+            if (w.dayOfWeek() < 1 || w.dayOfWeek() > 7 || !start.isBefore(end))
+                throw new ApiException(HttpStatus.BAD_REQUEST, "A hora de fim tem de ser depois da hora de início.");
+            if (hours.stream().anyMatch(h -> h.getDayOfWeek() == w.dayOfWeek() && h.getStartTime().isBefore(end) && h.getEndTime().isAfter(start)))
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Os intervalos do mesmo dia não podem sobrepor-se.");
+            hours.add(new Availability(member, w.dayOfWeek(), start, end));
+        }
+        // Só recusa dias que passariam a não ter quem os faça; ignora os que já estavam assim.
+        var covered = bookings.findGlobalUpcoming(BookingStatus.CONFIRMED, java.time.Instant.now()).stream()
+                .map(b -> b.getStartsAt().atZone(props.zone()).toLocalDate()).distinct().filter(slots::confirmedBookingsFit).toList();
+        replaceAvailability(id, hours);
+        availability.flush();
+        for (var date : covered) if (!slots.confirmedBookingsFit(date))
+            throw new ApiException(HttpStatus.CONFLICT, "Há marcações em " + date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + " que ficariam sem ninguém para as fazer. Altere-as antes de guardar.");
+    }
+
+    private Staff collaborator(Long id) {
+        return staff.findById(id).filter(s -> s.getRole() == Role.STAFF)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Colaboradora não encontrada."));
     }
 
     /** Só contas STAFF podem ser geridas nesta área; a proprietária fica protegida. */

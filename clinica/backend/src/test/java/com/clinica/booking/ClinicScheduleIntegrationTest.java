@@ -82,7 +82,7 @@ class ClinicScheduleIntegrationTest {
         assertEquals(3, defaults.size());
         assertTrue(defaults.get(0).get("windows").isEmpty());
         assertEquals("09:00", defaults.get(1).get("windows").get(0).get("start").asText());
-        assertTrue(defaults.get(2).get("windows").isEmpty());
+        assertEquals("16:00", defaults.get(2).get("windows").get(0).get("end").asText());
 
         String sunday = "[{\"date\":\"2027-01-17\",\"windows\":[{\"start\":\"10:00\",\"end\":\"12:00\"}]}]";
         mvc.perform(put("/api/owner/schedule/overrides").cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",token))
@@ -118,7 +118,7 @@ class ClinicScheduleIntegrationTest {
                 .content(treatmentBody))
                 .andExpect(status().isCreated())).get("id").asLong();
 
-        LocalDate date = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(8);
+        LocalDate date = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY)).plusWeeks(8);
         LocalDate nextDate = date.plusDays(1);
         String exception = "[{\"date\":\"%s\",\"windows\":[{\"start\":\"11:00\",\"end\":\"13:00\"}]}]".formatted(date);
         mvc.perform(put("/api/owner/schedule/overrides")

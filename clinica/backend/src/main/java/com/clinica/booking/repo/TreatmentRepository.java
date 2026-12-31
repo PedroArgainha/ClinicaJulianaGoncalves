@@ -10,11 +10,11 @@ import org.springframework.data.jpa.repository.Query;
 public interface TreatmentRepository extends JpaRepository<Treatment, Long> {
 
     @EntityGraph(attributePaths = {"qualifiedStaff", "category"})
-    @Query("select distinct t from Treatment t join t.qualifiedStaff s where t.active = true and s.active = true order by t.id asc")
+    @Query("select distinct t from Treatment t left join t.qualifiedStaff s where t.active = true and (t.withoutStaff = true or s.active = true) order by t.id asc")
     List<Treatment> findByActiveTrueAndStaffActiveTrueOrderByIdAsc();
 
     @EntityGraph(attributePaths = {"qualifiedStaff", "category"})
-    List<Treatment> findAllByOrderByIdAsc();
+    List<Treatment> findByRemovedFalseOrderByIdAsc();
 
     @EntityGraph(attributePaths = {"qualifiedStaff", "category"})
     Optional<Treatment> findWithStaffById(Long id);

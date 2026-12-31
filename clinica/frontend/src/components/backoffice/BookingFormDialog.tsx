@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
-import { createBooking, editBooking, getServices, getSlots, type Service, type Slot, type StaffBooking } from '@/lib/api';
+import { createStaffBooking, editBooking, getServices, getTeamSlots, type Service, type Slot, type StaffBooking } from '@/lib/api';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 const isoDay = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
@@ -51,9 +51,9 @@ export default function BookingFormDialog({ mode: formMode, booking, initialDate
     let active = true;
     setSlots([]);
     setSlotLoading(true);
-    getSlots(Number(serviceId), dateInput).then(v => { if (active) { setSlots(v); if (preferredTime && formMode === 'new') { const match = v.find(s => time(s.startsAt) === preferredTime); if (match) setSlotValue(match.startsAt); } } }).catch(e => { if (active) toast.error((e as Error).message); }).finally(() => { if (active) setSlotLoading(false); });
+    getTeamSlots(Number(serviceId), dateInput, booking?.id).then(v => { if (active) { setSlots(v); if (preferredTime && formMode === 'new') { const match = v.find(s => time(s.startsAt) === preferredTime); if (match) setSlotValue(match.startsAt); } } }).catch(e => { if (active) toast.error((e as Error).message); }).finally(() => { if (active) setSlotLoading(false); });
     return () => { active = false; };
-  }, [formMode, serviceId, dateInput, preferredTime]);
+  }, [formMode, serviceId, dateInput, preferredTime, booking?.id]);
 
   const saveForm = async (confirmed = false) => {
     if (busy || !editing) return;
@@ -70,7 +70,7 @@ export default function BookingFormDialog({ mode: formMode, booking, initialDate
     try {
       const payload = { treatmentId: Number(serviceId), startsAt: slotValue, customerName: formMode==='edit'&&booking?booking.customerName:customerName.trim(), customerEmail: customerEmail.trim(), customerPhone: customerPhone.trim(), reminderRequested: reminder };
       if (formMode === 'edit' && booking) await editBooking(session.token, booking.id, payload);
-      else await createBooking(payload);
+      else await createStaffBooking(session.token, payload);
       toast.success(formMode === 'edit' ? 'Reserva atualizada.' : 'Reserva criada.');
       window.dispatchEvent(new Event('clinica:bookings-changed'));
       onSaved();

@@ -27,8 +27,8 @@ class StaffAbsenceIntegrationTest {
  @Autowired TreatmentRepository treatments; @Autowired BookingRepository bookings;
  @Autowired BookingService bookingService; @Autowired StaffAbsenceService service; @Autowired SlotService slots; @Autowired ClinicScheduleService clinic;
  @Autowired AppProperties props; @Autowired MockMvc mvc; @Autowired ObjectMapper json;
- LocalDate date(){return LocalDate.now(props.zone()).plusMonths(4).with(TemporalAdjusters.next(DayOfWeek.MONDAY));}
- Staff person(){var s=new Staff();s.setName("Ausência teste");s.setEmail(UUID.randomUUID()+"@teste.local");s.setPasswordHash("unused");s.setRole(Role.STAFF);s=staff.save(s);availability.save(new Availability(s,1,LocalTime.of(10,0),LocalTime.of(20,0)));return s;}
+ LocalDate date(){return LocalDate.now(props.zone()).plusMonths(4).with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY));}
+ Staff person(){var s=new Staff();s.setName("Ausência teste");s.setEmail(UUID.randomUUID()+"@teste.local");s.setPasswordHash("unused");s.setRole(Role.STAFF);s=staff.save(s);availability.save(new Availability(s,3,LocalTime.of(10,0),LocalTime.of(20,0)));return s;}
  Treatment treatment(Staff... people){var t=new Treatment();t.setName("Serviço ausência");t.setStaff(people[0]);t.setQualifiedStaff(new HashSet<>(List.of(people)));t.setDurationMinutes(60);return treatments.save(t);}
  Change absent(Staff p,String from,String to){return new Change(p.getId(),date(),LocalTime.parse(from),LocalTime.parse(to));}
  Booking book(Treatment t,String time){var b=new Booking();b.setTreatment(t);b.setCustomerName("Teste");b.setStartsAt(date().atTime(LocalTime.parse(time)).atZone(props.zone()).toInstant());b.setEndsAt(b.getStartsAt().plusSeconds(3600));return bookings.saveAndFlush(b);}
@@ -36,7 +36,7 @@ class StaffAbsenceIntegrationTest {
  @Test @Transactional void defaultWeekdayHoursAllowTreatmentsToFinishAtTwenty(){
   var a=staffService.create("Horário base",UUID.randomUUID()+"@teste.local","palavra-passe-teste",Role.STAFF);
   var t=treatment(a);
-  assertTrue(has(t,"13:00"));assertTrue(has(t,"18:00"));assertTrue(has(t,"19:00"));assertFalse(has(t,"19:15"));
+  assertFalse(has(t,"13:00"));assertTrue(has(t,"18:00"));assertTrue(has(t,"19:00"));assertFalse(has(t,"19:15"));
   t.setDurationMinutes(30);treatments.saveAndFlush(t);
   assertTrue(has(t,"19:30"));assertFalse(has(t,"19:45"));
   service.create(absent(a,"19:00","20:00"));assertFalse(has(t,"19:30"));
@@ -46,7 +46,7 @@ class StaffAbsenceIntegrationTest {
   assertTrue(has(exclusive,"11:00"));var saved=service.create(absent(a,"11:00","13:00"));
   assertFalse(has(exclusive,"11:00"));assertFalse(has(exclusive,"10:15"));
   assertThrows(ApiException.class,()->bookingService.book(exclusive.getId(),date().atTime(11,0).atZone(props.zone()).toInstant(),"Teste",null,"912345678",false));
-  assertTrue(has(exclusive,"10:00"));assertTrue(has(exclusive,"13:00"));assertTrue(has(shared,"11:00"));
+  assertTrue(has(exclusive,"10:00"));assertTrue(has(exclusive,"14:30"));assertTrue(has(shared,"11:00"));
   book(shared,"11:00");assertFalse(has(shared,"11:00"));
   assertEquals(1,service.list(date(),date()).size());service.delete(saved.id());assertTrue(has(exclusive,"11:00"));
  }
@@ -69,7 +69,7 @@ class StaffAbsenceIntegrationTest {
   try {
    assertThrows(ApiException.class,()->service.create(absent(a,"11:00","13:00")));
    assertEquals(before,service.list(date(),date()).size());
-  }finally{bookings.deleteById(b.getId());treatments.deleteById(t.getId());availability.deleteAll(availability.findByStaffIdAndDayOfWeek(a.getId(),1));staff.deleteById(a.getId());}
+  }finally{bookings.deleteById(b.getId());treatments.deleteById(t.getId());availability.deleteAll(availability.findByStaffIdAndDayOfWeek(a.getId(),3));staff.deleteById(a.getId());}
  }
  @Test void routesRequireOwner()throws Exception{
   mvc.perform(get("/api/owner/schedule/people")).andExpect(status().isUnauthorized());

@@ -1,7 +1,7 @@
 -- Liga as fotografias de /images/servicos aos serviços que ainda não têm imagem.
 -- Usa o nome e só preenche campos vazios: pode correr mais do que uma vez e não substitui imagens existentes.
 BEGIN;
-UPDATE treatments SET image_url='/images/servicos/massagem-drenagem.webp' WHERE name='Drenagem linfática' AND (image_url IS NULL OR image_url='');
+UPDATE treatments SET image_url='/images/servicos/drenagem-linfatica.webp' WHERE name='Drenagem linfática' AND (image_url IS NULL OR image_url='');
 UPDATE treatments SET image_url='/images/servicos/massagem-drenagem.webp' WHERE name='Drenagem linfática — por zona' AND (image_url IS NULL OR image_url='');
 UPDATE treatments SET image_url='/images/servicos/tratamento-osteoarticular.webp' WHERE name='Tratamento osteoarticular' AND (image_url IS NULL OR image_url='');
 UPDATE treatments SET image_url='/images/servicos/acupuntura.webp' WHERE name='Acupuntura' AND (image_url IS NULL OR image_url='');

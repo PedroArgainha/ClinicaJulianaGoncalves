@@ -47,12 +47,12 @@ public class PublicController {
             List<Long> staffIds,
             boolean active,
             Long categoryId,
-            String imageUrl, String navigationCategory, String subcategory, boolean requiresContact) {
+            String imageUrl, String navigationCategory, String subcategory, boolean requiresContact, boolean withoutStaff) {
 
         public static TreatmentView forOwner(Treatment t) {
             return new TreatmentView(t.getId(), t.getName(), t.getDescription(), t.getDurationMinutes(),
                     t.getPriceCents(), t.getQualifiedStaff().stream().map(com.clinica.booking.domain.Staff::getId).toList(),
-                    t.isActive(), t.getCategory() == null ? null : t.getCategory().getId(), t.getImageUrl(), t.getNavigationCategory(), t.getSubcategory(), t.isRequiresContact());
+                    t.isActive(), t.getCategory() == null ? null : t.getCategory().getId(), t.getImageUrl(), t.getNavigationCategory(), t.getSubcategory(), t.isRequiresContact(), t.isWithoutStaff());
         }
 
     }

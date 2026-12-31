@@ -5,6 +5,7 @@ import {
   Search,
   Pencil,
   Trash2,
+  EyeOff,
   RotateCcw,
   ArrowUpDown,
   SlidersHorizontal,
@@ -40,6 +41,7 @@ interface BackofficeTableProps {
   onSave?: (data: any, editingId?: string) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
   onReactivate?: (id: string) => Promise<void>;
+  onRemove?: (id: string) => Promise<void>;
   categories?: Category[];
   staff?: StaffMember[];
   toolbarActions?: ReactNode;
@@ -421,6 +423,7 @@ export default function BackofficeTable({
   onSave,
   onDelete,
   onReactivate,
+  onRemove,
   categories = [],
   staff = [],
   toolbarActions,
@@ -443,6 +446,7 @@ export default function BackofficeTable({
   const [isEditing, setIsEditing] = useState(false);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [deleteRowData, setDeleteRowData] = useState<Record<string, any> | null>(null);
 
   const [currentFormData, setCurrentFormData] = useState<any>(null);
@@ -561,18 +565,19 @@ export default function BackofficeTable({
   };
 
   const handleDelete = async () => {
-    if (!deleteRowData || !onDelete) return;
+    const action = removing ? onRemove : onDelete;
+    if (!deleteRowData || !action) return;
     
     setIsLoading(true);
     try {
-      await onDelete(deleteRowData.id);
+      await action(deleteRowData.id);
       setIsDeleteOpen(false);
       setDeleteRowData(null);
-      toast.success("Serviço desativado com sucesso.");
+      toast.success(removing ? "Serviço eliminado." : "Serviço desativado com sucesso.");
     } catch (error) {
       console.error("Error deleting:", error);
-      const message = error instanceof Error ? error.message : "Ocorreu um erro ao eliminar.";
-      toast.error("Erro ao eliminar", {
+      const message = error instanceof Error ? error.message : "Tente novamente.";
+      toast.error(removing ? "Erro ao eliminar" : "Erro ao desativar", {
         description: message,
       });
     } finally {
@@ -1250,9 +1255,23 @@ export default function BackofficeTable({
                       >
                         {reactivatingId === row.id ? <Loader2 className="animate-spin" size={15} /> : <RotateCcw size={15} />}
                       </button> : <button
-                        className="backoffice-action-btn delete"
+                        className="backoffice-action-btn"
                         title="Desativar serviço"
+                        aria-label="Desativar serviço"
                         onClick={() => {
+                          setRemoving(false);
+                          setDeleteRowData(row);
+                          setIsDeleteOpen(true);
+                        }}
+                      >
+                        <EyeOff size={15} />
+                      </button>}
+                      {onRemove && <button
+                        className="backoffice-action-btn delete"
+                        title="Eliminar serviço"
+                        aria-label="Eliminar serviço"
+                        onClick={() => {
+                          setRemoving(true);
                           setDeleteRowData(row);
                           setIsDeleteOpen(true);
                         }}
@@ -1374,10 +1393,11 @@ export default function BackofficeTable({
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <DialogContent className={type === "serviços" ? "bg-white" : ""}>
           <DialogHeader>
-            <DialogTitle>Desativar serviço</DialogTitle>
+            <DialogTitle>{removing ? `Eliminar "${deleteRowData?.name ?? "serviço"}"?` : "Desativar serviço"}</DialogTitle>
             <DialogDescription>
-              O serviço deixa de aparecer no site e de aceitar marcações. O histórico
-              de marcações mantém-se e pode reativá-lo a qualquer momento.
+              {removing
+                ? "O serviço desaparece do site e desta lista e não pode ser recuperado. As marcações já feitas mantêm-se na agenda."
+                : "O serviço deixa de aparecer no site e de aceitar marcações. O histórico de marcações mantém-se e pode reativá-lo a qualquer momento."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1389,7 +1409,7 @@ export default function BackofficeTable({
               onClick={handleDelete}
               disabled={isLoading}
             >
-              {isLoading ? <Loader2 className="animate-spin" size={16} /> : "Desativar"}
+              {isLoading ? <Loader2 className="animate-spin" size={16} /> : removing ? "Eliminar" : "Desativar"}
             </Button>
           </DialogFooter>
         </DialogContent>

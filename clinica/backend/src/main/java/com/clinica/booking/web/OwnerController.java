@@ -21,6 +21,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -54,12 +55,12 @@ public class OwnerController {
             @Size(max = 1000) String description,
             @Min(value = 15, message = "A duração mínima é 15 minutos.") @Max(value = 480, message = "A duração máxima é 8 horas.") int durationMinutes,
             @Min(value = 0, message = "O preço não pode ser negativo.") int priceCents,
-            @NotNull(message = "Escolha as colaboradoras.") @Size(min=1) List<Long> staffIds,
+            @NotNull(message = "Escolha as colaboradoras.") List<Long> staffIds,
             Long categoryId,
             @Size(max = 500, message = "O endereço da foto é demasiado longo.") String imageUrl,
             @jakarta.validation.constraints.Pattern(regexp="medicina-tradicional-chinesa|estetica-avancada|depilacao-laser|bronzeamento-natural|terapias-integrativas|spa") String navigationCategory,
             @jakarta.validation.constraints.Pattern(regexp="corpo|rosto") String subcategory,
-            Boolean requiresContact) {}
+            Boolean requiresContact, Boolean withoutStaff) {}
 
     public record TreatmentPatch(@NotNull Boolean active) {}
 
@@ -112,7 +113,7 @@ public class OwnerController {
     @GetMapping("/treatments")
     @Transactional(readOnly = true)
     public List<TreatmentView> listTreatments() {
-        return treatments.findAllByOrderByIdAsc().stream().map(TreatmentView::forOwner).toList();
+        return treatments.findByRemovedFalseOrderByIdAsc().stream().map(TreatmentView::forOwner).toList();
     }
 
     @PostMapping("/treatments")
@@ -120,6 +121,7 @@ public class OwnerController {
     @Transactional
     public TreatmentView createTreatment(@Valid @RequestBody NewTreatment req) {
         staff.lockAllForBooking();
+        requireProviders(req);
         List<Staff> therapists = staff.findAllById(req.staffIds());
         if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size()
                 || therapists.stream().anyMatch(member -> !isSelectableProvider(member)))
@@ -130,7 +132,8 @@ public class OwnerController {
         t.setDescription(req.description() == null ? null : req.description().trim());
         t.setDurationMinutes(req.durationMinutes());
         t.setPriceCents(req.priceCents());
-        t.setStaff(therapists.get(0)); // campo legado de treatments; não é atribuição de reserva
+        t.setWithoutStaff(Boolean.TRUE.equals(req.withoutStaff()));
+        t.setStaff(therapists.isEmpty() ? null : therapists.get(0)); // campo legado de treatments; não é atribuição de reserva
         t.getQualifiedStaff().addAll(therapists);
         t.setCategory(category);
         t.setImageUrl(cleanImageUrl(req.imageUrl()));
@@ -144,8 +147,9 @@ public class OwnerController {
     @Transactional
     public TreatmentView updateTreatment(@PathVariable Long id, @Valid @RequestBody NewTreatment req) {
         staff.lockAllForBooking();
-        Treatment t = treatments.findWithStaffById(id)
+        Treatment t = treatments.findWithStaffById(id).filter(found -> !found.isRemoved())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
+        requireProviders(req);
         List<Staff> therapists = staff.findAllById(req.staffIds());
         if (therapists.size() != new java.util.HashSet<>(req.staffIds()).size()
                 || therapists.stream().anyMatch(member -> !isSelectableProvider(member) && !t.getQualifiedStaff().contains(member))) {
@@ -153,7 +157,7 @@ public class OwnerController {
         }
         boolean removingAdministrativeAccount = t.getQualifiedStaff().stream()
                 .anyMatch(member -> !canProvideServices(member) && !therapists.contains(member));
-        if (removingAdministrativeAccount && therapists.stream().noneMatch(this::isSelectableProvider)) {
+        if (removingAdministrativeAccount && !Boolean.TRUE.equals(req.withoutStaff()) && therapists.stream().noneMatch(this::isSelectableProvider)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Selecione uma prestadora ativa antes de retirar a associação administrativa.");
         }
         Category category = categoryFor(req);
@@ -166,7 +170,8 @@ public class OwnerController {
         t.setNavigationCategory(req.navigationCategory());
         t.setSubcategory(req.subcategory());
         t.setRequiresContact(Boolean.TRUE.equals(req.requiresContact()));
-        t.setStaff(therapists.get(0)); // legado: não atribui colaboradora à reserva
+        t.setWithoutStaff(Boolean.TRUE.equals(req.withoutStaff()));
+        if (!therapists.isEmpty()) t.setStaff(therapists.get(0)); // legado: não atribui colaboradora à reserva
         t.getQualifiedStaff().clear();
         t.getQualifiedStaff().addAll(therapists);
         return TreatmentView.forOwner(t);
@@ -176,10 +181,24 @@ public class OwnerController {
     @Transactional
     public TreatmentView patchTreatment(@PathVariable Long id, @Valid @RequestBody TreatmentPatch patch) {
         staff.lockAllForBooking();
-        Treatment t = treatments.findWithStaffById(id)
+        Treatment t = treatments.findWithStaffById(id).filter(found -> !found.isRemoved())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado."));
         t.setActive(patch.active());
         return TreatmentView.forOwner(t);
+    }
+
+    @DeleteMapping("/treatments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void removeTreatment(@PathVariable Long id) {
+        staff.lockAllForBooking();
+        treatments.findById(id).filter(found -> !found.isRemoved())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Serviço não encontrado.")).remove();
+    }
+
+    private static void requireProviders(NewTreatment req) {
+        if (req.staffIds().isEmpty() && !Boolean.TRUE.equals(req.withoutStaff()))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Escolha as colaboradoras.");
     }
 
     private Category categoryFor(NewTreatment req){

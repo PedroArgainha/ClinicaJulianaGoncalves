@@ -165,6 +165,10 @@ class CampaignIntegrationTest {
         assertTrue(current().isEmpty());assertEquals(BookingStatus.CONFIRMED,bookings.findById(booking.getId()).orElseThrow().getStatus());assertTrue(treatments.findById(selected.get(1)).orElseThrow().isActive());
     }
 
+    private static final String WEBP_LOSSY="UklGRjQAAABXRUJQVlA4ICgAAACQAQCdASoQAAwAAUAmJZgCdLoAA5gA/uC5f+A3XxbTL+ZrY2ePwAAA",
+            WEBP_LOSSLESS="UklGRh4AAABXRUJQVlA4TBEAAAAvD8ACAAdQt1rWqP+BiOh/AAA=",
+            WEBP_EXTENDED="UklGRlYAAABXRUJQVlA4WAoAAAAQAAAADwAACwAAQUxQSAoAAAABB1C8iAhERP8DVlA4ICYAAACQAQCdASoQAAwAAoBCJZgCdLoAA5gA/teV/Qo2UTFP27F26CAAAA==";
+
     @Test void uploadedImagesPersistAndArePublicButOnlyOwnerCanUpload() throws Exception {
         String owner=owner(),staff=login("ines@clinica.local","demo12345");
         var output=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(2,2,BufferedImage.TYPE_INT_RGB),"png",output);byte[] png=output.toByteArray();
@@ -175,6 +179,15 @@ class CampaignIntegrationTest {
         assertArrayEquals(png,mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
         mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","fake.png","image/png","<svg></svg>".getBytes())).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isBadRequest());
         mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","large.png","image/png",new byte[8*1024*1024+1])).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isBadRequest());
+        // WebP reais nos três formatos (com perdas, sem perdas e alargado), servidos com o tipo certo.
+        for(String sample:List.of(WEBP_LOSSY,WEBP_LOSSLESS,WEBP_EXTENDED)) {
+            byte[] webp=Base64.getDecoder().decode(sample);
+            String webpUrl=body(mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","foto.webp","image/webp",webp)).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isCreated())).get("url").asText();
+            var served=mvc.perform(get(webpUrl)).andExpect(status().isOk()).andReturn().getResponse();
+            assertEquals("image/webp",served.getContentType());assertArrayEquals(webp,served.getContentAsByteArray());
+            byte[] cut=Arrays.copyOf(webp,webp.length/2);
+            mvc.perform(multipart("/api/owner/images").file(new MockMultipartFile("file","cortada.webp","image/webp",cut)).cookie(new jakarta.servlet.http.Cookie("CLINICA_SESSION",owner))).andExpect(status().isBadRequest());
+        }
         var payload=payload("Carregada","2027-07-01","2027-07-03",true,ids().subList(0,1));payload.put("imageUrl",url);create(owner,payload).andExpect(status().isCreated());assertEquals(url,current().get(0).get("imageUrl").asText());
     }
 

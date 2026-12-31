@@ -38,7 +38,7 @@ class BookingReminderTest {
         bookings.deleteAll();
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         at(Instant.now());
-        monday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).plusWeeks(1);
+        monday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY)).plusWeeks(1);
         treatmentId = treatments.findAll().stream().filter(t -> t.getName().equals("Cavitação")).findFirst().orElseThrow().getId();
     }
 

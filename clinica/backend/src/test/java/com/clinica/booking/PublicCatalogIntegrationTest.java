@@ -57,7 +57,7 @@ class PublicCatalogIntegrationTest {
   assertTrue(view.get("active").asBoolean());
   assertFalse(view.get("canProvideServices").asBoolean());
 
-  var service = treatments.findAllByOrderByIdAsc().getFirst();
+  var service = treatments.findByRemovedFalseOrderByIdAsc().getFirst();
   service.getQualifiedStaff().clear();
   service.getQualifiedStaff().addAll(List.of(owner, provider));
   provider.setActive(false);
