@@ -13,7 +13,11 @@ export function TreatmentDescription({ description, name }: { description: strin
     if (!element) return;
     let active = true;
     const measure = () => {
-      if (active) setCanExpand(element.scrollHeight > parseFloat(getComputedStyle(element).lineHeight) * 2 + 1);
+      if (!active) return;
+      // O número de linhas visíveis muda com a largura do ecrã; lê-se do CSS.
+      const style = getComputedStyle(element);
+      const lines = parseInt(style.webkitLineClamp, 10) || 2;
+      setCanExpand(element.scrollHeight > parseFloat(style.lineHeight) * lines + 1);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);

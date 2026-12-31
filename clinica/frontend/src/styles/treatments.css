@@ -78,7 +78,9 @@
  .treatment-card:has(.treatment-card-action[href^="/reservar"]) .treatment-card-footer { grid-column: 2; grid-row: 3; align-self: center; align-items: center; margin-top: 0; padding: 16px 22px 0 12px; }
 }
 
-.treatment-description-toggle { display: none; height: auto; min-height: 36px; min-width: 36px; gap: 8px; justify-content: flex-start; padding: 4px 0; margin-top: 4px; font-size: 11px; text-decoration: none; color: #93714B; }
+.treatment-card-details { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 4px; }
+.treatment-card-description[data-expanded="true"] { display: block; overflow: visible; }
+.treatment-description-toggle { display: inline-flex; align-self: end; justify-content: center; height: auto; min-height: 28px; min-width: 28px; margin: 0; padding: 0; text-decoration: none; color: #93714B; }
 @media(max-width:767px) {
  .treatment-grid { gap: 24px; }
  .treatment-card { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 0 14px 14px; overflow: hidden; border-radius: 0; }
@@ -86,7 +88,6 @@
  .treatment-card-image { grid-column: 1 / -1; grid-row: 1; width: calc(100% + 28px); max-width: none; height: auto; min-height: 0; aspect-ratio: 3 / 1; margin-inline: -14px; border-radius: 0; }
  .treatment-card-content { grid-column: 1 / -1; grid-row: 2; width: 100%; padding: 0; }
  .treatment-card-title { font-size: 16px; line-height: 1.625; }
- .treatment-card-details { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 4px; }
  .treatment-card-description { margin-top: 4px; font-size: 14px; line-height: 1.6; }
  .treatment-card-footer { display: contents; }
  .treatment-card-meta { grid-column: 1; grid-row: 3; align-self: center; flex-direction: row; align-items: center; gap: 4px 8px; text-align: left; }
@@ -94,14 +95,9 @@
  .treatment-duration-icon { display: block; width: 13px; height: 13px; flex-shrink: 0; }
  .treatment-card-price { font-size: 18px; }
  .treatment-card-action { grid-column: 2; grid-row: 3; justify-self: end; width: auto; max-width: 100%; min-width: 88px; min-height: 36px; margin: 0; padding: 8px 12px; font-size: 14px; background: #93714B; color: white; border-radius: 0; }
- .treatment-description-toggle { display: inline-flex; align-self: end; justify-content: center; min-height: 28px; min-width: 28px; margin: 0; padding: 0; }
- .treatment-card-description[data-expanded="true"] { display: block; overflow: visible; }
 }
 
-.campaign-offer .treatment-card-details { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 4px; }
 .campaign-offer .treatment-card-description { -webkit-line-clamp: 2; }
-.campaign-offer .treatment-card-description[data-expanded="true"] { display: block; overflow: visible; }
-.campaign-offer .treatment-description-toggle { display: inline-flex; justify-content: center; min-height: 28px; min-width: 28px; margin: 0; padding: 0; }
 
 /* Match the booking slots: minimum loading pause, followed by a staggered reveal per row. */
 .treatment-results-loading { display: flex; align-items: center; justify-content: center; min-height: 200px; color: #77716A; }
